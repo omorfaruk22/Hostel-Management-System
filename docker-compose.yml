@@ -1,0 +1,37 @@
+# Full-stack local/self-host orchestration.
+# Production split (recommended): frontend → Vercel, backend → VPS/AWS (this Compose or plain Docker), DB → MongoDB Atlas.
+# Usage:
+#   cp backend/.env.example backend/.env      # fill MONGODB_URI etc.
+#   docker compose up --build
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    profiles: ["localdb"]          # skip with: docker compose --profile localdb up
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+    ports: ["4000:4000"]
+    depends_on: []                 # Atlas is external; enable depends_on if using localdb profile
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Same-origin proxy mode: browser → Next (same host) → backend container
+        NEXT_PUBLIC_API_URL: /api/v1
+    environment:
+      BACKEND_URL: http://backend:4000
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    depends_on: [backend]
+
+volumes:
+  mongo-data:
