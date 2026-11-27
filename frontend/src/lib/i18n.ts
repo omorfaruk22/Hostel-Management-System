@@ -269,7 +269,7 @@ const dict = {
 
 export type TranslationKey = keyof typeof dict.bn;
 
-let currentLocale: Locale = 'bn';
+let currentLocale: Locale = 'en';
 
 export function setLocale(locale: Locale) {
   currentLocale = locale;

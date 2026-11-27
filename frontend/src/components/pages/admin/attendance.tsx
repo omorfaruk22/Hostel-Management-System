@@ -10,10 +10,10 @@ import { cn } from '@/lib/utils';
 
 type Mark = 'present' | 'absent' | 'late' | 'leave';
 const MARKS: { key: Mark; label: string; active: string }[] = [
-  { key: 'present', label: 'উপস্থিত', active: 'bg-emerald-600 text-white border-emerald-600' },
-  { key: 'late', label: 'দেরি', active: 'bg-amber-500 text-white border-amber-500' },
-  { key: 'absent', label: 'অনুপস্থিত', active: 'bg-rose-600 text-white border-rose-600' },
-  { key: 'leave', label: 'ছুটি', active: 'bg-violet-600 text-white border-violet-600' },
+  { key: 'present', label: 'Present', active: 'bg-emerald-600 text-white border-emerald-600' },
+  { key: 'late', label: 'Late', active: 'bg-amber-500 text-white border-amber-500' },
+  { key: 'absent', label: 'Absent', active: 'bg-rose-600 text-white border-rose-600' },
+  { key: 'leave', label: 'Leave', active: 'bg-violet-600 text-white border-violet-600' },
 ];
 
 export function AttendancePage() {
@@ -46,7 +46,7 @@ export function AttendancePage() {
       }
       setMarks(Object.fromEntries(people.map((p) => [p._id, existing[p._id] ?? 'present'])));
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'তথ্য আনা যায়নি');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Could not load data');
     } finally { setLoading(false); }
   }, [date, selBranch, toast]);
 
@@ -64,9 +64,9 @@ export function AttendancePage() {
         date,
         records: students.map((s) => ({ person: s._id, status: marks[s._id] ?? 'present' })),
       });
-      toast('success', `উপস্থিতি সংরক্ষিত হয়েছে (${students.length} জন)`);
+      toast('success', `Attendance saved (${students.length} students)`);
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'সংরক্ষণ ব্যর্থ');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Failed to save');
     } finally { setSaving(false); }
   };
 
@@ -74,34 +74,34 @@ export function AttendancePage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><CalendarCheck2 size={20} className="text-brand-600" /> উপস্থিতি</h1>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">তারিখ ও শাখা নির্বাচন করে দ্রুত উপস্থিতি নিন</p>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><CalendarCheck2 size={20} className="text-brand-600" /> Attendance</h1>
+          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">Pick date and branch, take attendance quickly</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-9 w-40" />
           <Select value={selBranch} onChange={(e) => setSelBranch(e.target.value)} className="h-9 w-48">
-            <option value="">— শাখা —</option>
+            <option value="">— Branch —</option>
             {branches.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
           </Select>
-          <Button onClick={save} loading={saving} disabled={students.length === 0}><Save size={16} /> সংরক্ষণ</Button>
+          <Button onClick={save} loading={saving} disabled={students.length === 0}><Save size={16} /> Save</Button>
         </div>
       </div>
 
       {/* Summary strip */}
       <div className="flex flex-wrap gap-2">
         {MARKS.map((m) => <Badge key={m.key} tone={m.key === 'present' ? 'green' : m.key === 'absent' ? 'red' : m.key === 'late' ? 'amber' : 'violet'}>{m.label}: {summary[m.key] ?? 0}</Badge>)}
-        <Badge tone="slate">মোট: {students.length}</Badge>
+        <Badge tone="slate">Total: {students.length}</Badge>
       </div>
 
       <Card>
         {loading ? <LoadingBlock /> : students.length === 0 ? (
-          <EmptyState icon={<Users size={40} strokeWidth={1.2} />} title="এই শাখায় কোনো সক্রিয় শিক্ষার্থী নেই" hint="শাখা পরিবর্তন করুন অথবা শিক্ষার্থী যোগ করুন।" />
+          <EmptyState icon={<Users size={40} strokeWidth={1.2} />} title="No active students in this branch" hint="Switch branch or add a student." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400">
-                  <th className="px-4 py-2.5">আইডি</th><th className="px-4 py-2.5">নাম</th><th className="px-4 py-2.5 text-right">উপস্থিতি</th>
+                  <th className="px-4 py-2.5">ID</th><th className="px-4 py-2.5">Name</th><th className="px-4 py-2.5 text-right">Attendance</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">

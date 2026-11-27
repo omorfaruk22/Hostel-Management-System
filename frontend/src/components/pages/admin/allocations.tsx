@@ -41,7 +41,7 @@ export function AllocationsPage() {
   };
 
   const submitCheckIn = async () => {
-    if (!form.studentId || !form.roomId || !form.bedId) { toast('error', 'শিক্ষার্থী, রুম ও বেড নির্বাচন করুন'); return; }
+    if (!form.studentId || !form.roomId || !form.bedId) { toast('error', 'Select student, room and bed'); return; }
     setBusy(true);
     try {
       await api.post('/allocations/check-in', {
@@ -49,11 +49,11 @@ export function AllocationsPage() {
         monthlyRent: form.monthlyRent ? Number(form.monthlyRent) : undefined,
         securityDeposit: form.securityDeposit ? Number(form.securityDeposit) : undefined,
       });
-      toast('success', 'চেক-ইন সম্পন্ন — বেড দখলকৃত চিহ্নিত হয়েছে');
+      toast('success', 'Check-in complete — bed marked occupied');
       setCheckInOpen(false);
       window.location.reload();
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'চেক-ইন ব্যর্থ');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Check-in failed');
     } finally { setBusy(false); }
   };
 
@@ -61,63 +61,63 @@ export function AllocationsPage() {
     setBusy(true);
     try {
       await api.post('/allocations/check-out', { allocationId: row._id });
-      toast('success', 'চেক-আউট সম্পন্ন — বেড খালি হয়েছে');
+      toast('success', 'Check-out complete — bed is now vacant');
       reload();
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'চেক-আউট ব্যর্থ');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Check-out failed');
     } finally { setBusy(false); }
   };
 
   const columns: ColumnDef<any>[] = [
-    { key: 'student', header: 'শিক্ষার্থী', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.student?.name ?? '—'}</p><p className="text-[11px] font-mono text-slate-400">{r.student?.studentId}</p></div>) },
-    { key: 'room', header: 'রুম / বেড', render: (r) => <span className="text-[13px]">{r.room?.roomNumber ?? '—'} · বেড {r.bed?.bedNumber ?? '—'}</span> },
-    { key: 'branch', header: 'শাখা', render: (r) => r.branch?.name ?? '—', className: 'hidden lg:table-cell' },
-    { key: 'monthlyRent', header: 'ভাড়া', render: (r) => <span className="tabular-nums">{formatBDT(r.monthlyRent)}</span>, className: 'hidden md:table-cell' },
-    { key: 'checkInDate', header: 'চেক-ইন', render: (r) => <span className="text-[12px]">{formatDate(r.checkInDate)}</span>, className: 'hidden xl:table-cell' },
-    { key: 'status', header: 'স্ট্যাটাস', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
+    { key: 'student', header: 'Students', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.student?.name ?? '—'}</p><p className="text-[11px] font-mono text-slate-400">{r.student?.studentId}</p></div>) },
+    { key: 'room', header: 'Room / Bed', render: (r) => <span className="text-[13px]">{r.room?.roomNumber ?? '—'} · Bed {r.bed?.bedNumber ?? '—'}</span> },
+    { key: 'branch', header: 'Branch', render: (r) => r.branch?.name ?? '—', className: 'hidden lg:table-cell' },
+    { key: 'monthlyRent', header: 'Rent', render: (r) => <span className="tabular-nums">{formatBDT(r.monthlyRent)}</span>, className: 'hidden md:table-cell' },
+    { key: 'checkInDate', header: 'Check-in', render: (r) => <span className="text-[12px]">{formatDate(r.checkInDate)}</span>, className: 'hidden xl:table-cell' },
+    { key: 'status', header: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
   ];
 
   return (
     <>
       <CrudPage
-        title="রুম বরাদ্দ"
-        subtitle="শিক্ষার্থী → রুম → বেড বরাদ্দ, স্থানান্তর ও চেক-আউট"
+        title="Room Allocation"
+        subtitle="Student → room → bed allocation, transfer and check-out"
         endpoint="allocations"
         readOnly
         columns={columns}
         fields={[]}
-        searchPlaceholder="শিক্ষার্থী নাম বা আইডি…"
-        headerActions={<Button onClick={openCheckIn}><BedDouble size={16} /> নতুন চেক-ইন</Button>}
+        searchPlaceholder="Student name or ID…"
+        headerActions={<Button onClick={openCheckIn}><BedDouble size={16} /> New check-in</Button>}
         rowActions={(row, reload) => row.status === 'active' ? (
           <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30" onClick={() => checkOut(row, reload)}>
-            <LogOut size={14} /> চেক-আউট
+            <LogOut size={14} /> Check-out
           </Button>
         ) : null}
       />
 
-      <Modal open={checkInOpen} onClose={() => setCheckInOpen(false)} title="নতুন চেক-ইন / বরাদ্দ"
-        footer={<><Button variant="outline" onClick={() => setCheckInOpen(false)}>বাতিল</Button><Button loading={busy} onClick={submitCheckIn}>চেক-ইন করুন</Button></>}>
+      <Modal open={checkInOpen} onClose={() => setCheckInOpen(false)} title="New check-in / allocation"
+        footer={<><Button variant="outline" onClick={() => setCheckInOpen(false)}>Cancel</Button><Button loading={busy} onClick={submitCheckIn}>Check in</Button></>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="শিক্ষার্থী" required>
+          <Field label="Students" required>
             <Select value={form.studentId} onChange={(e) => setForm((f) => ({ ...f, studentId: e.target.value }))}>
-              <option value="">— নির্বাচন করুন —</option>
+              <option value="">— Select —</option>
               {students.map((s) => <option key={s._id} value={s._id}>{s.name} ({s.studentId})</option>)}
             </Select>
           </Field>
-          <Field label="রুম" required>
+          <Field label="Rooms" required>
             <Select value={form.roomId} onChange={(e) => pickRoom(e.target.value)}>
-              <option value="">— নির্বাচন করুন —</option>
-              {rooms.map((r) => <option key={r._id} value={r._id}>{r.roomNumber} · খালি {r.bedsAvailable ?? '?'} বেড</option>)}
+              <option value="">— Select —</option>
+              {rooms.map((r) => <option key={r._id} value={r._id}>{r.roomNumber} · Vacant {r.bedsAvailable ?? '?'} Beds</option>)}
             </Select>
           </Field>
-          <Field label="বেড" required>
+          <Field label="Beds" required>
             <Select value={form.bedId} onChange={(e) => setForm((f) => ({ ...f, bedId: e.target.value }))} disabled={!form.roomId}>
-              <option value="">— বেড चुनুন —</option>
-              {beds.map((b) => <option key={b._id} value={b._id}>বেড {b.bedNumber}</option>)}
+              <option value="">— Select bed —</option>
+              {beds.map((b) => <option key={b._id} value={b._id}>Beds {b.bedNumber}</option>)}
             </Select>
           </Field>
-          <Field label="মাসিক ভাড়া (৳)"><Input type="number" min={0} value={form.monthlyRent} onChange={(e) => setForm((f) => ({ ...f, monthlyRent: e.target.value }))} /></Field>
-          <Field label="নিরাপত্তা জামানত (৳)"><Input type="number" min={0} value={form.securityDeposit} onChange={(e) => setForm((f) => ({ ...f, securityDeposit: e.target.value }))} /></Field>
+          <Field label="Monthly rent (৳)"><Input type="number" min={0} value={form.monthlyRent} onChange={(e) => setForm((f) => ({ ...f, monthlyRent: e.target.value }))} /></Field>
+          <Field label="Security deposit (৳)"><Input type="number" min={0} value={form.securityDeposit} onChange={(e) => setForm((f) => ({ ...f, securityDeposit: e.target.value }))} /></Field>
         </div>
       </Modal>
     </>

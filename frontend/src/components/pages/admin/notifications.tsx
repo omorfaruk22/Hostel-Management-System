@@ -24,14 +24,14 @@ export function NotificationsPage() {
       setMeta(data.meta ?? { total: 0, page: 1, limit: 20, totalPages: 1 });
       setUnread(data.unread ?? 0);
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'বিজ্ঞপ্তি আনা যায়নি');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Could not load notifications');
     } finally { setLoading(false); }
   }, [page, toast]);
   useEffect(() => { load(); }, [load]);
 
   const markAll = async () => {
-    try { await api.post('/notifications/read-all', {}); toast('success', 'সব পঠিত হিসেবে চিহ্নিত'); load(); }
-    catch (err) { toast('error', 'ব্যর্থ'); }
+    try { await api.post('/notifications/read-all', {}); toast('success', 'Mark all read'); load(); }
+    catch (err) { toast('error', 'Failed'); }
   };
   const markRead = async (id: string) => {
     try { await api.patch(`/notifications/${id}/read`, {}); load(); } catch { /* ignore */ }
@@ -44,15 +44,15 @@ export function NotificationsPage() {
     <div className="space-y-4 max-w-3xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><BellRing size={20} className="text-brand-600" /> বিজ্ঞপ্তি {unread > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[11px] text-white">{unread} নতুন</span>}</h1>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">ফি, নোটিশ, অভিযোগ — আপনার সব অ্যালার্ট</p>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><BellRing size={20} className="text-brand-600" /> Notifications {unread > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[11px] text-white">{unread} New</span>}</h1>
+          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">Fees, notices, complaints — all your alerts</p>
         </div>
-        <Button variant="outline" size="sm" onClick={markAll}><CheckCheck size={15} /> সব পঠিত</Button>
+        <Button variant="outline" size="sm" onClick={markAll}><CheckCheck size={15} /> All read</Button>
       </div>
 
       <Card>
         {loading ? <LoadingBlock /> : items.length === 0 ? (
-          <EmptyState icon={<BellRing size={40} strokeWidth={1.2} />} title="কোনো বিজ্ঞপ্তি নেই" hint="সব পড়া হয়ে গেছে বা এখনো কিছু আসেনি।" />
+          <EmptyState icon={<BellRing size={40} strokeWidth={1.2} />} title="No notifications" hint="Everything’s been read, or nothing has arrived yet." />
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
             {items.map((n) => (
@@ -63,7 +63,7 @@ export function NotificationsPage() {
                   {n.body && <p className="mt-0.5 text-[12px] text-slate-500 line-clamp-2">{n.body}</p>}
                   <p className="mt-1 text-[10px] uppercase tracking-wide text-slate-400">{formatDateTime(n.createdAt)}{n.type ? ` · ${n.type}` : ''}</p>
                 </button>
-                <button onClick={() => remove(n._id)} className="rounded-lg p-1.5 text-slate-300 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40" aria-label="মুছুন"><Trash2 size={15} /></button>
+                <button onClick={() => remove(n._id)} className="rounded-lg p-1.5 text-slate-300 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40" aria-label="Delete"><Trash2 size={15} /></button>
               </div>
             ))}
           </div>

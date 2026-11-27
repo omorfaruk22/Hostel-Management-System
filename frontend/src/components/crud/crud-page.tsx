@@ -154,14 +154,14 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
     for (const f of fields) {
       const isReq = f.required || (f.requiredOnCreate && !isEditing);
       if (f.type === 'number') {
-        shape[f.name] = isReq ? z.coerce.number({ invalid_type_error: 'সংখ্যা দিন' }).min(f.min ?? 0, 'ঋণাত্মক হতে পারে না') : z.coerce.number().optional().or(z.literal(''));
+        shape[f.name] = isReq ? z.coerce.number({ invalid_type_error: 'Enter a number' }).min(f.min ?? 0, 'Cannot be negative') : z.coerce.number().optional().or(z.literal(''));
       } else if (f.type === 'email') {
-        shape[f.name] = isReq ? z.string().min(1, 'আবশ্যক').email('সঠিক ইমেইল দিন') : z.union([z.literal(''), z.string().email('সঠিক ইমেইল দিন')]).optional();
+        shape[f.name] = isReq ? z.string().min(1, 'Required').email('Enter a valid email') : z.union([z.literal(''), z.string().email('Enter a valid email')]).optional();
       } else if (f.type === 'multiselect') {
         const arr = z.array(z.string());
-        shape[f.name] = isReq ? arr.min(1, 'কমপক্ষে একটি নির্বাচন করুন') : arr.optional();
+        shape[f.name] = isReq ? arr.min(1, 'Select at least one') : arr.optional();
       } else {
-        shape[f.name] = isReq ? z.string().min(1, 'আবশ্যক') : z.string().optional();
+        shape[f.name] = isReq ? z.string().min(1, 'Required') : z.string().optional();
       }
     }
     return z.object(shape);

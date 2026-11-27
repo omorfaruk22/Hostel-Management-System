@@ -4,38 +4,38 @@ import { CrudPage, type FieldDef, type ColumnDef } from '@/components/crud/crud-
 import { Badge, statusTone } from '@/components/ui/core';
 
 const fields: FieldDef[] = [
-  { name: 'branch', label: 'শাখা', type: 'select', required: true, optionsFrom: { endpoint: 'branches', query: 'status=active', label: (b) => `${b.name} (${b.code})` } },
-  { name: 'category', label: 'ক্যাটাগরি', type: 'select', required: true, options: [
-    { label: 'রুম', value: 'room' }, { label: 'বিদ্যুৎ', value: 'electricity' }, { label: 'পানি', value: 'water' }, { label: 'ইন্টারনেট', value: 'internet' },
-    { label: 'খাবার', value: 'food' }, { label: 'নিরাপত্তা', value: 'security' }, { label: 'অন্যান্য', value: 'other' },
+  { name: 'branch', label: 'Branch', type: 'select', required: true, optionsFrom: { endpoint: 'branches', query: 'status=active', label: (b) => `${b.name} (${b.code})` } },
+  { name: 'category', label: 'Category', type: 'select', required: true, options: [
+    { label: 'Rooms', value: 'room' }, { label: 'Electricity', value: 'electricity' }, { label: 'Water', value: 'water' }, { label: 'Internet', value: 'internet' },
+    { label: 'Meals', value: 'food' }, { label: 'Safety', value: 'security' }, { label: 'Other', value: 'other' },
   ] },
-  { name: 'priority', label: 'অগ্রাধিকার', type: 'select', options: [
-    { label: 'নিম্ন', value: 'low' }, { label: 'মাঝারি', value: 'medium' }, { label: 'উচ্চ', value: 'high' }, { label: 'জরুরি', value: 'urgent' },
+  { name: 'priority', label: 'Priority', type: 'select', options: [
+    { label: 'Low', value: 'low' }, { label: 'Medium', value: 'medium' }, { label: 'High', value: 'high' }, { label: 'Urgent', value: 'urgent' },
   ] },
-  { name: 'title', label: 'শিরোনাম', required: true, colSpan: 2, placeholder: 'সংক্ষেপে সমস্যা লিখুন' },
-  { name: 'description', label: 'বিস্তারিত', required: true, type: 'textarea', colSpan: 2 },
+  { name: 'title', label: 'Title', required: true, colSpan: 2, placeholder: 'Briefly describe the problem' },
+  { name: 'description', label: 'Details', required: true, type: 'textarea', colSpan: 2 },
 ];
 
 const priorityTone: Record<string, 'slate' | 'amber' | 'red' | 'violet'> = { low: 'slate', medium: 'amber', high: 'red', urgent: 'violet' };
 
 export function ComplaintsPage() {
   const columns: ColumnDef<any>[] = [
-    { key: 'title', header: 'অভিযোগ', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.title}</p><p className="text-[11px] text-slate-400">{r.category}</p></div>) },
-    { key: 'priority', header: 'অগ্রাধিকার', render: (r) => <Badge tone={priorityTone[r.priority] ?? 'slate'}>{r.priority}</Badge> },
-    { key: 'student', header: 'অভিযোগকারী', render: (r) => r.student?.name ?? r.createdBy?.name ?? '—', className: 'hidden md:table-cell' },
-    { key: 'branch', header: 'শাখা', render: (r) => r.branch?.name ?? '—', className: 'hidden lg:table-cell' },
-    { key: 'status', header: 'স্ট্যাটাস', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
+    { key: 'title', header: 'Complaint', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.title}</p><p className="text-[11px] text-slate-400">{r.category}</p></div>) },
+    { key: 'priority', header: 'Priority', render: (r) => <Badge tone={priorityTone[r.priority] ?? 'slate'}>{r.priority}</Badge> },
+    { key: 'student', header: 'Complainant', render: (r) => r.student?.name ?? r.createdBy?.name ?? '—', className: 'hidden md:table-cell' },
+    { key: 'branch', header: 'Branch', render: (r) => r.branch?.name ?? '—', className: 'hidden lg:table-cell' },
+    { key: 'status', header: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
   ];
   return (
     <CrudPage
-      title="অভিযোগ"
-      subtitle="শিক্ষার্থী/স্টাফের অভিযোগ — অগ্রাধিকার ভিত্তিক ট্র্যাকিং ও সমাধান"
+      title="Complaint"
+      subtitle="Student/staff complaints — priority-based tracking and resolution"
       endpoint="complaints"
       columns={columns}
       fields={fields}
       canDelete={false}
-      searchPlaceholder="শিরোনাম বা বিবরণ…"
-      createLabel="নতুন অভিযোগ"
+      searchPlaceholder="Title or description…"
+      createLabel="New complaint"
     />
   );
 }

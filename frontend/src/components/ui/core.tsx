@@ -182,7 +182,7 @@ export function LoadingBlock({ label }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-slate-400">
       <Spinner />
-      <span className="text-sm">{label ?? 'লোড হচ্ছে…'}</span>
+      <span className="text-sm">{label ?? 'Loading…'}</span>
     </div>
   );
 }

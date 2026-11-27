@@ -52,10 +52,10 @@ export function AdmissionsPage() {
         securityDeposit: securityDeposit ? Number(securityDeposit) : undefined,
         admissionFeePaid: true,
       });
-      toast('success', 'ভর্তি অনুমোদিত হয়েছে — শিক্ষার্থী প্রোফাইল ও (রুম/বেড দেওয়া থাকলে) বরাদ্দ তৈরি হয়েছে');
+      toast('success', 'Admission approved — student profile and (if room/bed given) allocation created');
       setApproveTarget(null);
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'অনুমোদন ব্যর্থ হয়েছে');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Approval failed');
     } finally {
       setBusy(false);
     }
@@ -64,48 +64,48 @@ export function AdmissionsPage() {
   const review = async (row: any, reload: () => void) => {
     try {
       await api.patch(`/admissions/${row._id}/review`, {});
-      toast('success', 'রিভিউ সম্পন্ন');
+      toast('success', 'Review complete');
       reload();
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'রিভিউ ব্যর্থ');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Review failed');
     }
   };
 
   const fields: FieldDef[] = [
-    { name: 'branch', label: 'শাখা', type: 'select', required: true, optionsFrom: { endpoint: 'branches', query: 'status=active', label: (b) => `${b.name} (${b.code})` } },
-    { name: 'name', label: 'আবেদনকারীর নাম', required: true },
-    { name: 'gender', label: 'লিঙ্গ', type: 'select', required: true, options: [{ label: 'ছেলে', value: 'male' }, { label: 'মেয়ে', value: 'female' }] },
-    { name: 'phone', label: 'ফোন', required: true, type: 'tel' },
-    { name: 'email', label: 'ইমেইল', type: 'email' },
-    { name: 'dateOfBirth', label: 'জন্মতারিখ', type: 'date' },
-    { name: 'address', label: 'ঠিকানা', required: true, colSpan: 2 },
-    { name: 'admissionFee', label: 'ভর্তি ফি (৳)', type: 'number', min: 0 },
-    { name: 'notes', label: 'নোট', type: 'textarea', colSpan: 2 },
+    { name: 'branch', label: 'Branch', type: 'select', required: true, optionsFrom: { endpoint: 'branches', query: 'status=active', label: (b) => `${b.name} (${b.code})` } },
+    { name: 'name', label: 'Applicant name', required: true },
+    { name: 'gender', label: 'Gender', type: 'select', required: true, options: [{ label: 'Boys', value: 'male' }, { label: 'Girls', value: 'female' }] },
+    { name: 'phone', label: 'Phone', required: true, type: 'tel' },
+    { name: 'email', label: 'Email', type: 'email' },
+    { name: 'dateOfBirth', label: 'Date of Birth', type: 'date' },
+    { name: 'address', label: 'Address', required: true, colSpan: 2 },
+    { name: 'admissionFee', label: 'Admission fee (৳)', type: 'number', min: 0 },
+    { name: 'notes', label: 'Notes', type: 'textarea', colSpan: 2 },
   ];
 
   const columns: ColumnDef<any>[] = [
-    { key: 'applicationId', header: 'আবেদন আইডি', render: (r) => <span className="font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{r.applicationId ?? r._id.slice(-6)}</span> },
-    { key: 'name', header: 'নাম', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.name}</p><p className="text-[11px] text-slate-400">{r.phone}</p></div>) },
-    { key: 'branch', header: 'শাখা', render: (r) => r.branch?.name ?? r.branch ?? '—', className: 'hidden lg:table-cell' },
-    { key: 'createdAt', header: 'আবেদন', render: (r) => <span className="text-[12px]">{formatDate(r.createdAt)}</span>, className: 'hidden md:table-cell' },
-    { key: 'status', header: 'স্ট্যাটাস', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
+    { key: 'applicationId', header: 'Application ID', render: (r) => <span className="font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{r.applicationId ?? r._id.slice(-6)}</span> },
+    { key: 'name', header: 'Name', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.name}</p><p className="text-[11px] text-slate-400">{r.phone}</p></div>) },
+    { key: 'branch', header: 'Branch', render: (r) => r.branch?.name ?? r.branch ?? '—', className: 'hidden lg:table-cell' },
+    { key: 'createdAt', header: 'Application', render: (r) => <span className="text-[12px]">{formatDate(r.createdAt)}</span>, className: 'hidden md:table-cell' },
+    { key: 'status', header: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
   ];
 
   return (
     <>
       <CrudPage
-        title="ভর্তি কার্যক্রম"
-        subtitle="নতুন শিক্ষার্থী আবেদন → রিভিউ → অনুমোদন → স্বয়ংক্রিয় শিক্ষার্থী প্রোফাইল ও রুম বরাদ্দ"
+        title="Admissions"
+        subtitle="Student application → Review → Approval → automatic student profile and room allocation"
         endpoint="admissions"
         columns={columns}
         fields={fields}
-        searchPlaceholder="নাম বা ফোন…"
+        searchPlaceholder="Name or phone…"
         canEdit={false} canDelete={false}
-        createLabel="নতুন ভর্তি আবেদন"
+        createLabel="New admission application"
         rowActions={(row, reload) => row.status === 'approved' ? null : (
           <>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-sky-600" title="রিভিউ করেছি" onClick={() => review(row, reload)}><ClipboardCheck size={15} /></Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-600" title="অনুমোদন" onClick={() => openApprove(row)}><CheckCircle2 size={15} /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-sky-600" title="Reviewed" onClick={() => review(row, reload)}><ClipboardCheck size={15} /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-600" title="Approve" onClick={() => openApprove(row)}><CheckCircle2 size={15} /></Button>
           </>
         )}
       />
@@ -113,31 +113,31 @@ export function AdmissionsPage() {
       <Modal
         open={!!approveTarget}
         onClose={() => setApproveTarget(null)}
-        title={`ভর্তি অনুমোদন — ${approveTarget?.name ?? ''}`}
+        title={`Admissions Approve — ${approveTarget?.name ?? ''}`}
         footer={
           <>
-            <Button variant="outline" onClick={() => setApproveTarget(null)}>বাতিল</Button>
-            <Button loading={busy} onClick={submitApprove}>অনুমোদন দিন</Button>
+            <Button variant="outline" onClick={() => setApproveTarget(null)}>Cancel</Button>
+            <Button loading={busy} onClick={submitApprove}>Approve</Button>
           </>
         }
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="রুম (ঐচ্ছিক)">
+          <Field label="Room (optional)">
             <Select value={roomId} onChange={(e) => pickRoom(e.target.value)}>
-              <option value="">— রুম দেবেন না —</option>
-              {rooms.map((r) => <option key={r._id} value={r._id}>{r.roomNumber} ({r.category}, {r.capacity} জন) — খালি {r.bedsAvailable ?? '?'}</option>)}
+              <option value="">— Don’t assign a room —</option>
+              {rooms.map((r) => <option key={r._id} value={r._id}>{r.roomNumber} ({r.category}, max {r.capacity}) — Vacant {r.bedsAvailable ?? '?'}</option>)}
             </Select>
           </Field>
-          <Field label="বেড (রুম বাছাই করলে)">
+          <Field label="Bed (after picking a room)">
             <Select value={bedId} onChange={(e) => setBedId(e.target.value)} disabled={!roomId}>
-              <option value="">— বেড —</option>
-              {beds.map((b) => <option key={b._id} value={b._id}>বেড {b.bedNumber}</option>)}
+              <option value="">— Bed —</option>
+              {beds.map((b) => <option key={b._id} value={b._id}>Beds {b.bedNumber}</option>)}
             </Select>
           </Field>
-          <Field label="মাসিক ভাড়া (৳)"><Input type="number" min={0} value={monthlyRent} onChange={(e) => setMonthlyRent(e.target.value)} /></Field>
-          <Field label="নিরাপত্তা জামানত (৳)"><Input type="number" min={0} value={securityDeposit} onChange={(e) => setSecurityDeposit(e.target.value)} /></Field>
+          <Field label="Monthly rent (৳)"><Input type="number" min={0} value={monthlyRent} onChange={(e) => setMonthlyRent(e.target.value)} /></Field>
+          <Field label="Security deposit (৳)"><Input type="number" min={0} value={securityDeposit} onChange={(e) => setSecurityDeposit(e.target.value)} /></Field>
         </div>
-        <p className="mt-3 text-[11px] text-slate-400">অনুমোদনের সাথে সাথে শিক্ষার্থী প্রোফাইল তৈরি হবে; রুম/বেড দিলে সেগুলো দখলকৃত চিহ্নিত হবে।</p>
+        <p className="mt-3 text-[11px] text-slate-400">A student profile is created on approval; given room/beds are marked occupied.</p>
       </Modal>
     </>
   );

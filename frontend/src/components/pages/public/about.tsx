@@ -6,15 +6,15 @@ import { Target, Heart, ShieldCheck, Building2 } from 'lucide-react';
 export function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-600">আমাদের সম্পর্কে</p>
-      <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-800">হোস্টেল ম্যানেজমেন্ট সিস্টেম</h1>
-      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate-600">বাংলাদেশের বহু-শাখা হোস্টেল অপারেশনকে কাগজ-কলম থেকে সম্পূর্ণ ডিজিটালে নেওয়ার একটি এন্টারপ্রাইজ প্ল্যাটফর্ম। একজন মালিক, অনেক শাখা — সব কিছুর হিসাব এক জায়গায়।</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-600">About us</p>
+      <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-800">Hostel Management System</h1>
+      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate-600">An enterprise platform taking Bangladesh’s multi-branch hostel operations from paper to fully digital. One owner, many branches — everything in one place.</p>
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {[
-          { icon: Target, title: 'আমাদের লক্ষ্য', desc: 'হোস্টেল পরিচালনার প্রতিটি ধাপ — ভর্তি থেকে আয়ের হিসাব — নির্ভুল, দ্রুত ও স্বচ্ছ করা।' },
-          { icon: Heart, title: 'বিশ্বাস ও নিরাপত্তা', desc: 'শিক্ষার্থীদের ব্যক্তিগত তথ্য এনক্রিপ্টেড, অ্যাক্সেস নিয়ন্ত্রিত, প্রতিটি কাজ অডিটে থাকে।' },
-          { icon: Building2, title: 'মাল্টি-ব্রাঞ্চ প্রথম', desc: 'শাখাভিত্তিক ডেটা আলাদা, কিন্তু রিপোর্ট ও তদারকি সেন্ট্রাল — ঠিক যেমন একটি বড় প্রতিষ্ঠান চায়।' },
-          { icon: ShieldCheck, title: 'সততা', desc: 'কোনো ডেমো ডেটা নেই। যা দেখবেন সব আপনার নিজের প্রকৃত ডেটা।' },
+          { icon: Target, title: 'Our mission', desc: 'Every step of hostel operations — from admission to income accounting — accurate, fast and transparent.' },
+          { icon: Heart, title: 'Trust & Security', desc: 'Student personal data is encrypted, access-controlled, with every action audited.' },
+          { icon: Building2, title: 'Multi-branch first', desc: 'Branch-scoped data with central reporting and oversight — just like a large institution wants.' },
+          { icon: ShieldCheck, title: 'Integrity', desc: 'No demo data. Everything you see is your own real data.' },
         ].map((v) => (
           <div key={v.title} className="rounded-2xl border border-slate-200 bg-white p-6">
             <v.icon size={22} className="text-brand-600" strokeWidth={1.8} />
@@ -24,9 +24,9 @@ export function AboutPage() {
         ))}
       </div>
       <div className="mt-10 rounded-2xl bg-sidebar-950 p-8 text-center text-white">
-        <p className="text-xl font-extrabold">আপনার হোস্টেল নিয়ে আলোচনা করতে চান?</p>
-        <p className="mt-1.5 text-sm text-slate-400">যোগাযোগ পেজে মেসেজ পাঠান — আমরা সাধারণত ২৪ ঘণ্টার মধ্যে উত্তর দিই।</p>
-        <Link href="/contact" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 font-bold text-white hover:bg-brand-400">যোগাযোগ করুন</Link>
+        <p className="text-xl font-extrabold">Want to discuss your hostel?</p>
+        <p className="mt-1.5 text-sm text-slate-400">Message us on the contact page — we usually reply within 24 hours.</p>
+        <Link href="/contact" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 font-bold text-white hover:bg-brand-400">Contact us</Link>
       </div>
     </div>
   );

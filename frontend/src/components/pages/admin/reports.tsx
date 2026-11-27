@@ -9,11 +9,11 @@ import { Button, Card, Input, Select, LoadingBlock, EmptyState } from '@/compone
 import { formatBDT, cn } from '@/lib/utils';
 
 const REPORT_LABELS: Record<string, string> = {
-  occupancy: 'বেড দখল রিপোর্ট', dues: 'বকেয়া রিপোর্ট', payments: 'পেমেন্ট রিপোর্ট',
-  'income-expense': 'আয়-ব্যয় (মাসিক)', 'profit-loss': 'লাভ-ক্ষতি', attendance: 'উপস্থিতি',
-  admissions: 'ভর্তি রিপোর্ট', students: 'শিক্ষার্থী রিপোর্ট', inventory: 'ইনভেন্টরি',
-  expenses: 'ব্যয় রিপোর্ট', 'branch-comparison': 'শাখা তুলনা', leave: 'ছুটি রিপোর্ট',
-  complaints: 'অভিযোগ রিপোর্ট', payroll: 'বেতন রিপোর্ট',
+  occupancy: 'Bed Occupancy Report', dues: 'Dues Report', payments: 'Payments Report',
+  'income-expense': 'Income vs Expenses (monthly)', 'profit-loss': 'Profit / Loss', attendance: 'Attendance',
+  admissions: 'Admissions Report', students: 'Students Report', inventory: 'Inventory',
+  expenses: 'Expenses Report', 'branch-comparison': 'Branch Comparison', leave: 'Leave Report',
+  complaints: 'Complaints Report', payroll: 'Payroll Report',
 };
 
 function isMoneyKey(key: string) {
@@ -23,13 +23,13 @@ function isMoneyKey(key: string) {
 function Value({ value, k }: { value: any; k?: string }) {
   if (value === null || value === undefined || value === '') return <span className="text-slate-400">—</span>;
   if (typeof value === 'number') return <span className="tabular-nums">{k && isMoneyKey(k) ? formatBDT(value) : value.toLocaleString('en-IN')}</span>;
-  if (typeof value === 'boolean') return <span>{value ? 'হ্যাঁ' : 'না'}</span>;
+  if (typeof value === 'boolean') return <span>{value ? 'Yes' : 'No'}</span>;
   if (value instanceof Date) return <span>{new Date(value).toLocaleDateString('bn-BD')}</span>;
   return <span>{String(value)}</span>;
 }
 
 function TableOfObjects({ rows }: { rows: Record<string, any>[] }) {
-  if (rows.length === 0) return <p className="py-6 text-center text-sm text-slate-400">কোনো সারি নেই।</p>;
+  if (rows.length === 0) return <p className="py-6 text-center text-sm text-slate-400">No rows.</p>;
   const keys = Array.from(new Set(rows.flatMap((r) => Object.keys(r)))).filter((k) => k !== '_id');
   return (
     <div className="overflow-x-auto">
@@ -56,7 +56,7 @@ function TableOfObjects({ rows }: { rows: Record<string, any>[] }) {
 }
 
 function ResultView({ data, depth = 0 }: { data: any; depth?: number }) {
-  if (data === null || data === undefined) return <EmptyState title="ফলাফল খালি" />;
+  if (data === null || data === undefined) return <EmptyState title="No results" />;
   if (Array.isArray(data)) {
     if (data.every((x) => ['string', 'number'].includes(typeof x))) return <p className="text-sm text-slate-600 dark:text-slate-300">{data.join(', ')}</p>;
     return <TableOfObjects rows={data} />;
@@ -132,7 +132,7 @@ export function ReportsPage() {
       const res = await api.get(`/reports/${type}?${qs.toString()}`);
       setData(res);
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'রিপোর্ট চালাতে ব্যর্থ হয়েছে');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Failed to run report');
       setData(null);
     } finally { setLoading(false); }
   }, [type, from, to, month, selBranch, toast]);
@@ -152,13 +152,13 @@ export function ReportsPage() {
     <div className="space-y-4">
       <div className="no-print flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><BarChart3 size={20} className="text-brand-600" /> রিপোর্টসমূহ</h1>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">১৪ ধরনের রিয়েল রিপোর্ট — প্রিন্ট করে PDF হিসেবে সেভ করুন, CSV দিয়ে Excel-এ খুলুন</p>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><BarChart3 size={20} className="text-brand-600" /> Reports</h1>
+          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">14 real report types — print and save as PDF, open in Excel via CSV</p>
         </div>
         {data && (
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={downloadCSV}><Download size={15} /> CSV (Excel)</Button>
-            <Button variant="outline" size="sm" onClick={() => window.print()}><Printer size={15} /> প্রিন্ট / PDF</Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}><Printer size={15} /> Print / PDF</Button>
           </div>
         )}
       </div>
@@ -167,41 +167,41 @@ export function ReportsPage() {
       <Card className="no-print p-4">
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
           <div className="col-span-2">
-            <label className="mb-1 block text-[11px] font-bold text-slate-400">রিপোর্টের ধরন</label>
+            <label className="mb-1 block text-[11px] font-bold text-slate-400">Report type</label>
             <Select value={type} onChange={(e) => setType(e.target.value)} className="h-9">
               {types.map((t) => <option key={t} value={t}>{REPORT_LABELS[t] ?? t}</option>)}
             </Select>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold text-slate-400">যেখান থেকে</label>
+            <label className="mb-1 block text-[11px] font-bold text-slate-400">Where from</label>
             <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9" />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold text-slate-400">যে পর্যন্ত</label>
+            <label className="mb-1 block text-[11px] font-bold text-slate-400">Until</label>
             <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9" />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold text-slate-400">মাস</label>
+            <label className="mb-1 block text-[11px] font-bold text-slate-400">Month</label>
             <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="h-9" />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold text-slate-400">শাখা</label>
+            <label className="mb-1 block text-[11px] font-bold text-slate-400">Branch</label>
             <Select value={selBranch} onChange={(e) => setSelBranch(e.target.value)} className="h-9">
-              <option value="">সব শাখা</option>
+              <option value="">All branches</option>
               {branches.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
             </Select>
           </div>
         </div>
-        <Button className="mt-3" onClick={run} loading={loading}><Search size={15} /> রিপোর্ট চালান</Button>
+        <Button className="mt-3" onClick={run} loading={loading}><Search size={15} /> Run report</Button>
       </Card>
 
       {/* Result */}
       <Card className="p-5">
         <div className="mb-4 hidden print:block">
           <h1 className="text-lg font-black">{REPORT_LABELS[type] ?? type}</h1>
-          <p className="text-xs text-slate-500">ছাপানোর তারিখ: {new Date().toLocaleString('bn-BD')}</p>
+          <p className="text-xs text-slate-500">Printed on: {new Date().toLocaleString('en-GB')}</p>
         </div>
-        {loading ? <LoadingBlock label="রিপোর্ট তৈরি হচ্ছে…" /> : data ? <ResultView data={data} /> : <EmptyState title="রিপোর্ট চালান" hint="ধরন ও সময়সীমা বেছে নিয়ে ‘রিপোর্ট চালান’ চাপুন।" />}
+        {loading ? <LoadingBlock label="Generating report…" /> : data ? <ResultView data={data} /> : <EmptyState title="Run report" hint="Choose a type and date range, then press ‘Run report’." />}
       </Card>
     </div>
   );

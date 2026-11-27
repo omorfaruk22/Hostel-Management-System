@@ -8,11 +8,11 @@ interface LocaleContextValue {
   setLocale: (l: Locale) => void;
 }
 
-const LocaleContext = createContext<LocaleContextValue>({ locale: 'bn', setLocale: () => {} });
+const LocaleContext = createContext<LocaleContextValue>({ locale: 'en', setLocale: () => {} });
 
 /** App-wide locale state. Toggles re-render the whole tree (no reload needed). */
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>('bn');
+  const [locale, setLocaleState] = useState<Locale>('en');
 
   // Hydrate from localStorage after mount to avoid SSR/CSR mismatch.
   useEffect(() => {

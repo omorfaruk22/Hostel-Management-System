@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
                 className="h-9 appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-9 pr-8 text-[13px] font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[220px]"
-                aria-label="শাখা নির্বাচন"
+                aria-label="Select branch"
               >
                 {(user.roleSlug === 'owner' || user.roleSlug === 'admin') && <option value="">{t('allBranches')}</option>}
                 {branches.map((b) => <option key={b._id} value={b._id}>{b.name} ({b.code})</option>)}

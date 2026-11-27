@@ -14,14 +14,14 @@ export function formatNumber(n: number | null | undefined): string {
   return Number(n ?? 0).toLocaleString('en-IN');
 }
 
-export function formatDate(d: string | Date | null | undefined, locale: 'bn' | 'en' = 'bn'): string {
+export function formatDate(d: string | Date | null | undefined, locale: 'bn' | 'en' = 'en'): string {
   if (!d) return '—';
   const date = new Date(d);
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
 }
 
-export function formatDateTime(d: string | Date | null | undefined, locale: 'bn' | 'en' = 'bn'): string {
+export function formatDateTime(d: string | Date | null | undefined, locale: 'bn' | 'en' = 'en'): string {
   if (!d) return '—';
   const date = new Date(d);
   if (Number.isNaN(date.getTime())) return '—';

@@ -119,11 +119,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}, 
   try {
     json = (await res.json()) as ApiResponse<T>;
   } catch {
-    throw new ApiRequestError(res.status, `সার্ভার থেকে অবৈধ রেসপন্স (${res.status})`);
+    throw new ApiRequestError(res.status, `Invalid response from server (${res.status})`);
   }
   if (!res.ok || !json || json.success === false) {
     const err = json?.error;
-    throw new ApiRequestError(res.status, err?.message ?? `অনুরোধ ব্যর্থ হয়েছে (${res.status})`, err?.code, err?.details);
+    throw new ApiRequestError(res.status, err?.message ?? `Request failed (${res.status})`, err?.code, err?.details);
   }
   return unwrapDecimal128((json as ApiResponse<T>).data) as T;
 }

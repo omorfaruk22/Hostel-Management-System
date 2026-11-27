@@ -45,7 +45,7 @@ export function AccountingPage() {
       const res = await api.get<any>(`/accounting/summary?month=${month}${branchQS}`);
       setSummary(res);
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'সারসংক্ষেপ আনা যায়নি');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Could not load summary');
     } finally { setLoading(false); }
   }, [month, branchQS, toast]);
 
@@ -56,7 +56,7 @@ export function AccountingPage() {
       setTxMeta(data.meta ?? { total: 0, page: 1, limit: 20, totalPages: 1 });
       if (data.summary) setTxSum(data.summary);
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'লেনদেন আনা যায়নি');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Could not load transactions');
     }
   }, [page, txType, branchQS, toast]);
 
@@ -76,41 +76,41 @@ export function AccountingPage() {
     setBusy(true);
     try {
       await api.post('/accounting/accounts', { ...accForm, openingBalance: accForm.openingBalance ? Number(accForm.openingBalance) : undefined });
-      toast('success', 'হিসাব তৈরি হয়েছে');
+      toast('success', 'Account created');
       setAccountModal(false);
       setAccForm({ name: '', type: 'cash', number: '', openingBalance: '' });
       loadAccounts();
-    } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'তৈরি ব্যর্থ'); } finally { setBusy(false); }
+    } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'Creation failed'); } finally { setBusy(false); }
   };
 
   const createIncome = async () => {
     setBusy(true);
     try {
       await api.post('/accounting/income', { account: incForm.account, amount: Number(incForm.amount), category: incForm.category, description: incForm.description || undefined });
-      toast('success', 'আয় রেকর্ড হয়েছে');
+      toast('success', 'Income recorded');
       setIncomeModal(false);
       setIncForm({ account: '', amount: '', category: '', description: '' });
       loadSummary(); loadAccounts();
-    } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'সংরক্ষণ ব্যর্থ'); } finally { setBusy(false); }
+    } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'Failed to save'); } finally { setBusy(false); }
   };
 
   const createExpense = async () => {
     setBusy(true);
     try {
       await api.post('/accounting/expenses', { title: expForm.title, category: expForm.category, amount: Number(expForm.amount), vendor: expForm.vendor || undefined, paymentMethod: expForm.paymentMethod, notes: expForm.notes || undefined });
-      toast('success', 'ব্যয় রেকর্ড হয়েছে');
+      toast('success', 'Expense recorded');
       setExpenseModal(false);
       setExpForm({ title: '', category: '', amount: '', vendor: '', paymentMethod: 'cash', notes: '' });
       loadSummary(); loadTransactions();
-    } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'সংরক্ষণ ব্যর্থ'); } finally { setBusy(false); }
+    } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'Failed to save'); } finally { setBusy(false); }
   };
 
   const printable = () => window.print();
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'summary', label: 'সারসংক্ষেপ' },
-    { id: 'transactions', label: 'লেনদেন' },
-    { id: 'accounts', label: 'হিসাবসমূহ' },
+    { id: 'summary', label: 'Summary' },
+    { id: 'transactions', label: 'Transactions' },
+    { id: 'accounts', label: 'Accounts' },
   ];
 
   return (
@@ -118,14 +118,14 @@ export function AccountingPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><BookOpenCheck size={20} className="text-brand-600" /> হিসাব / লেজার</h1>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">আয় কেবল পেমেন্ট প্রাপ্তির পরে, ডুপ্লিকেট-নিরাপদ এন্ট্রি (sourceRef ইউনিক) সহ</p>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><BookOpenCheck size={20} className="text-brand-600" /> Accounting / Ledger</h1>
+          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">Income only after payment is received, with duplicate-safe entries (unique sourceRef)</p>
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
           <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="h-9 w-40" />
-          <Button size="sm" variant="subtle" onClick={() => setIncomeModal(true)}><ArrowUpCircle size={15} /> আয়</Button>
-          <Button size="sm" variant="outline" onClick={() => setExpenseModal(true)}><ArrowDownCircle size={15} /> ব্যয়</Button>
-          <Button size="sm" variant="ghost" onClick={printable}><Printer size={15} /> প্রিন্ট</Button>
+          <Button size="sm" variant="subtle" onClick={() => setIncomeModal(true)}><ArrowUpCircle size={15} /> Income</Button>
+          <Button size="sm" variant="outline" onClick={() => setExpenseModal(true)}><ArrowDownCircle size={15} /> Expense</Button>
+          <Button size="sm" variant="ghost" onClick={printable}><Printer size={15} /> Print</Button>
         </div>
       </div>
 
@@ -137,13 +137,13 @@ export function AccountingPage() {
       </div>
 
       {tab === 'summary' && (
-        loading ? <LoadingBlock /> : !summary ? <EmptyState title="তথ্য নেই" /> : (
+        loading ? <LoadingBlock /> : !summary ? <EmptyState title="No data" /> : (
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { label: 'মোট আয়', value: summary.income, tone: 'text-emerald-600 dark:text-emerald-400', icon: ArrowUpCircle },
-                { label: 'মোট ব্যয়', value: summary.expense, tone: 'text-rose-600 dark:text-rose-400', icon: ArrowDownCircle },
-                { label: 'নিট', value: summary.net, tone: summary.net >= 0 ? 'text-brand-700 dark:text-brand-300' : 'text-rose-600 dark:text-rose-400', icon: Scale },
+                { label: 'Total income', value: summary.income, tone: 'text-emerald-600 dark:text-emerald-400', icon: ArrowUpCircle },
+                { label: 'Total expenses', value: summary.expense, tone: 'text-rose-600 dark:text-rose-400', icon: ArrowDownCircle },
+                { label: 'Net', value: summary.net, tone: summary.net >= 0 ? 'text-brand-700 dark:text-brand-300' : 'text-rose-600 dark:text-rose-400', icon: Scale },
               ].map((s) => (
                 <Card key={s.label} className="p-5">
                   <s.icon size={18} className={s.tone} />
@@ -153,14 +153,14 @@ export function AccountingPage() {
               ))}
             </div>
             <Card>
-              <div className="border-b border-slate-100 dark:border-slate-700/60 px-5 py-3.5"><h2 className="text-[14px] font-bold text-slate-800 dark:text-slate-100">শীর্ষ ব্যয় ক্যাটাগরি</h2></div>
+              <div className="border-b border-slate-100 dark:border-slate-700/60 px-5 py-3.5"><h2 className="text-[14px] font-bold text-slate-800 dark:text-slate-100">Top expense categories</h2></div>
               <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
                 {summary.topExpenseCategories?.length ? summary.topExpenseCategories.map((c: any) => (
                   <div key={c.category} className="flex items-center justify-between px-5 py-3 text-sm">
                     <span className="font-medium text-slate-600 dark:text-slate-300">{c.category}</span>
                     <span className="tabular-nums font-bold text-slate-800 dark:text-slate-100">{formatBDT(c.amount)}</span>
                   </div>
-                )) : <div className="px-5 py-8 text-center text-sm text-slate-400">এই মাসে কোনো ব্যয় নেই।</div>}
+                )) : <div className="px-5 py-8 text-center text-sm text-slate-400">No expenses this month.</div>}
               </div>
             </Card>
           </div>
@@ -171,23 +171,23 @@ export function AccountingPage() {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-700/60 px-4 py-3">
             <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-500">
-              <span>আয়: <b className="text-emerald-600">{formatBDT(txSum.income)}</b></span>
+              <span>Income: <b className="text-emerald-600">{formatBDT(txSum.income)}</b></span>
               <span className="text-slate-300">|</span>
-              <span>ব্যয়: <b className="text-rose-600">{formatBDT(txSum.expense)}</b></span>
+              <span>Expense: <b className="text-rose-600">{formatBDT(txSum.expense)}</b></span>
               <span className="text-slate-300">|</span>
-              <span>নিট: <b className={txSum.net >= 0 ? 'text-brand-700' : 'text-rose-600'}>{formatBDT(txSum.net)}</b></span>
+              <span>Net: <b className={txSum.net >= 0 ? 'text-brand-700' : 'text-rose-600'}>{formatBDT(txSum.net)}</b></span>
             </div>
             <Select value={txType} onChange={(e) => { setTxType(e.target.value); setPage(1); }} className="h-8 w-36 text-xs">
-              <option value="">সব ধরন</option>
-              <option value="income">আয়</option>
-              <option value="expense">ব্যয়</option>
+              <option value="">All types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
             </Select>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400">
-                  <th className="px-4 py-2.5">তারিখ</th><th className="px-4 py-2.5">বিবরণ</th><th className="px-4 py-2.5">হিসাব</th><th className="px-4 py-2.5 text-right">পরিমাণ</th>
+                  <th className="px-4 py-2.5">Date</th><th className="px-4 py-2.5">Description</th><th className="px-4 py-2.5">Accounts</th><th className="px-4 py-2.5 text-right">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -199,7 +199,7 @@ export function AccountingPage() {
                     <td className={cn('px-4 py-2.5 text-right tabular-nums font-bold', t.type === 'income' ? 'text-emerald-600' : 'text-rose-600')}>{t.type === 'income' ? '+' : '−'}{formatBDT(t.amount)}</td>
                   </tr>
                 ))}
-                {txns.length === 0 && <tr><td colSpan={4} className="px-4 py-10 text-center text-sm text-slate-400">কোনো লেনদেন নেই।</td></tr>}
+                {txns.length === 0 && <tr><td colSpan={4} className="px-4 py-10 text-center text-sm text-slate-400">No transactions.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -210,8 +210,8 @@ export function AccountingPage() {
       {tab === 'accounts' && (
         <Card>
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/60 px-4 py-3">
-            <h2 className="text-[14px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><Landmark size={16} className="text-brand-600" /> হিসাবসমূহ</h2>
-            <Button size="sm" onClick={() => setAccountModal(true)}><Plus size={15} /> নতুন হিসাব</Button>
+            <h2 className="text-[14px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><Landmark size={16} className="text-brand-600" /> Accounts</h2>
+            <Button size="sm" onClick={() => setAccountModal(true)}><Plus size={15} /> New account</Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 p-4">
             {accounts.map((a) => (
@@ -221,60 +221,60 @@ export function AccountingPage() {
                   <Badge tone={a.type === 'cash' ? 'green' : a.type === 'bank' ? 'blue' : 'violet'}>{a.type}</Badge>
                 </div>
                 {a.number && <p className="mt-1 font-mono text-[11px] text-slate-400">{a.number}</p>}
-                <p className="mt-2 text-[11px] text-slate-400">ওপেনিং ব্যালেন্স</p>
+                <p className="mt-2 text-[11px] text-slate-400">Opening balance</p>
                 <p className="text-lg font-extrabold tabular-nums text-slate-800 dark:text-slate-100">{formatBDT(a.openingBalance ?? 0)}</p>
               </div>
             ))}
-            {accounts.length === 0 && <p className="col-span-full py-8 text-center text-sm text-slate-400">কোনো হিসাব নেই — নতুন হিসাব তৈরি করুন।</p>}
+            {accounts.length === 0 && <p className="col-span-full py-8 text-center text-sm text-slate-400">No accounts — create a new account.</p>}
           </div>
         </Card>
       )}
 
       {/* Account modal */}
-      <Modal open={accountModal} onClose={() => setAccountModal(false)} title="নতুন হিসাব"
-        footer={<><Button variant="outline" onClick={() => setAccountModal(false)}>বাতিল</Button><Button loading={busy} onClick={createAccount}>সংরক্ষণ</Button></>}>
+      <Modal open={accountModal} onClose={() => setAccountModal(false)} title="New account"
+        footer={<><Button variant="outline" onClick={() => setAccountModal(false)}>Cancel</Button><Button loading={busy} onClick={createAccount}>Save</Button></>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="হিসাবের নাম" required><Input value={accForm.name} onChange={(e) => setAccForm((f) => ({ ...f, name: e.target.value }))} placeholder="যেমন: প্রধান ক্যাশ" /></Field>
-          <Field label="ধরন" required>
+          <Field label="Account name" required><Input value={accForm.name} onChange={(e) => setAccForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. main cash" /></Field>
+          <Field label="Type" required>
             <Select value={accForm.type} onChange={(e) => setAccForm((f) => ({ ...f, type: e.target.value }))}>
-              <option value="cash">ক্যাশ</option><option value="bank">ব্যাংক</option><option value="mobile_banking">মোবাইল ব্যাংকিং</option><option value="other">অন্যান্য</option>
+              <option value="cash">Cash</option><option value="bank">Bank</option><option value="mobile_banking">Mobile banking</option><option value="other">Other</option>
             </Select>
           </Field>
-          <Field label="হিসাব নম্বর"><Input value={accForm.number} onChange={(e) => setAccForm((f) => ({ ...f, number: e.target.value }))} /></Field>
-          <Field label="ওপেনিং ব্যালেন্স (৳)"><Input type="number" min={0} value={accForm.openingBalance} onChange={(e) => setAccForm((f) => ({ ...f, openingBalance: e.target.value }))} /></Field>
+          <Field label="Account number"><Input value={accForm.number} onChange={(e) => setAccForm((f) => ({ ...f, number: e.target.value }))} /></Field>
+          <Field label="Opening balance (৳)"><Input type="number" min={0} value={accForm.openingBalance} onChange={(e) => setAccForm((f) => ({ ...f, openingBalance: e.target.value }))} /></Field>
         </div>
       </Modal>
 
       {/* Income modal */}
-      <Modal open={incomeModal} onClose={() => setIncomeModal(false)} title="ম্যানুয়াল আয় এন্ট্রি"
-        footer={<><Button variant="outline" onClick={() => setIncomeModal(false)}>বাতিল</Button><Button loading={busy} onClick={createIncome}>সংরক্ষণ</Button></>}>
+      <Modal open={incomeModal} onClose={() => setIncomeModal(false)} title="Manual income entry"
+        footer={<><Button variant="outline" onClick={() => setIncomeModal(false)}>Cancel</Button><Button loading={busy} onClick={createIncome}>Save</Button></>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="হিসাব" required>
+          <Field label="Accounts" required>
             <Select value={incForm.account} onChange={(e) => setIncForm((f) => ({ ...f, account: e.target.value }))}>
-              <option value="">— নির্বাচন করুন —</option>
+              <option value="">— Select —</option>
               {accounts.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}
             </Select>
           </Field>
-          <Field label="পরিমাণ (৳)" required><Input type="number" min={0.01} step="any" value={incForm.amount} onChange={(e) => setIncForm((f) => ({ ...f, amount: e.target.value }))} /></Field>
-          <Field label="ক্যাটাগরি" required><Input value={incForm.category} onChange={(e) => setIncForm((f) => ({ ...f, category: e.target.value }))} placeholder="যেমন: অনুদান, বিক্রয়" /></Field>
-          <Field label="বিবরণ"><Textarea value={incForm.description} onChange={(e) => setIncForm((f) => ({ ...f, description: e.target.value }))} rows={2} /></Field>
+          <Field label="Amount (৳)" required><Input type="number" min={0.01} step="any" value={incForm.amount} onChange={(e) => setIncForm((f) => ({ ...f, amount: e.target.value }))} /></Field>
+          <Field label="Category" required><Input value={incForm.category} onChange={(e) => setIncForm((f) => ({ ...f, category: e.target.value }))} placeholder="e.g. donation, sales" /></Field>
+          <Field label="Description"><Textarea value={incForm.description} onChange={(e) => setIncForm((f) => ({ ...f, description: e.target.value }))} rows={2} /></Field>
         </div>
       </Modal>
 
       {/* Expense modal */}
-      <Modal open={expenseModal} onClose={() => setExpenseModal(false)} title="ব্যয় এন্ট্রি"
-        footer={<><Button variant="outline" onClick={() => setExpenseModal(false)}>বাতিল</Button><Button loading={busy} onClick={createExpense}>সংরক্ষণ</Button></>}>
+      <Modal open={expenseModal} onClose={() => setExpenseModal(false)} title="Expense entry"
+        footer={<><Button variant="outline" onClick={() => setExpenseModal(false)}>Cancel</Button><Button loading={busy} onClick={createExpense}>Save</Button></>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="খরচের শিরোনাম" required><Input value={expForm.title} onChange={(e) => setExpForm((f) => ({ ...f, title: e.target.value }))} placeholder="যেমন: বিদ্যুৎ বিল" /></Field>
-          <Field label="ক্যাটাগরি" required><Input value={expForm.category} onChange={(e) => setExpForm((f) => ({ ...f, category: e.target.value }))} placeholder="utility / রক্ষণাবেক্ষণ / বেতন…" /></Field>
-          <Field label="পরিমাণ (৳)" required><Input type="number" min={0.01} step="any" value={expForm.amount} onChange={(e) => setExpForm((f) => ({ ...f, amount: e.target.value }))} /></Field>
-          <Field label="ভেন্ডর"><Input value={expForm.vendor} onChange={(e) => setExpForm((f) => ({ ...f, vendor: e.target.value }))} /></Field>
-          <Field label="পেমেন্ট মাধ্যম">
+          <Field label="Expense title" required><Input value={expForm.title} onChange={(e) => setExpForm((f) => ({ ...f, title: e.target.value }))} placeholder="e.g. electricity bill" /></Field>
+          <Field label="Category" required><Input value={expForm.category} onChange={(e) => setExpForm((f) => ({ ...f, category: e.target.value }))} placeholder="utility / maintenance / payroll…" /></Field>
+          <Field label="Amount (৳)" required><Input type="number" min={0.01} step="any" value={expForm.amount} onChange={(e) => setExpForm((f) => ({ ...f, amount: e.target.value }))} /></Field>
+          <Field label="Vendor"><Input value={expForm.vendor} onChange={(e) => setExpForm((f) => ({ ...f, vendor: e.target.value }))} /></Field>
+          <Field label="Payment method">
             <Select value={expForm.paymentMethod} onChange={(e) => setExpForm((f) => ({ ...f, paymentMethod: e.target.value }))}>
               {['cash', 'bank', 'bkash', 'nagad', 'other'].map((m) => <option key={m} value={m}>{m}</option>)}
             </Select>
           </Field>
-          <Field label="নোট"><Textarea value={expForm.notes} onChange={(e) => setExpForm((f) => ({ ...f, notes: e.target.value }))} rows={2} /></Field>
+          <Field label="Notes"><Textarea value={expForm.notes} onChange={(e) => setExpForm((f) => ({ ...f, notes: e.target.value }))} rows={2} /></Field>
         </div>
       </Modal>
     </div>

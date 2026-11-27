@@ -49,7 +49,7 @@ export function PortalShell({ kind, children }: { kind: 'student' | 'guardian' |
   const navContent = (
     <div className="flex h-full flex-col bg-gradient-to-b from-sidebar-950 to-[#0a2e2b] text-slate-300">
       <div className="flex h-16 items-center gap-3 border-b border-white/5 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/90 text-sidebar-950 font-black text-lg">হ</div>
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/90 text-sidebar-950 font-black text-lg">H</div>
         <div>
           <p className="text-[14px] font-extrabold text-white leading-tight">{brandTitle}</p>
           <p className="text-[10px] uppercase tracking-[0.16em] text-amber-400/90">{brandSubtitle}</p>

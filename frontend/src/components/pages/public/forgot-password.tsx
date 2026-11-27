@@ -25,25 +25,25 @@ export function ForgotPasswordPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-24 text-center">
         <MailCheck size={52} className="mx-auto text-brand-600" strokeWidth={1.4} />
-        <h1 className="mt-5 text-2xl font-black text-slate-800">চেক করুন আপনার ইনবক্স</h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-500">যদি <strong>{email}</strong> দিয়ে কোনো অ্যাকাউন্ট থাকে, আমরা পাসওয়ার্ড রিসেট লিংক পাঠিয়েছি। স্প্যাম ফোল্ডারও দেখুন।</p>
-        <Link href="/login" className="mt-6 inline-block rounded-xl bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-700">লগইনে ফিরুন</Link>
+        <h1 className="mt-5 text-2xl font-black text-slate-800">Check your inbox</h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-500">If <strong>{email}</strong> if an account exists, we have sent a password reset link. Check spam too.</p>
+        <Link href="/login" className="mt-6 inline-block rounded-xl bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-700">Back to login</Link>
       </div>
     );
   }
 
   return (
     <div className="mx-auto flex max-w-md flex-col px-4 py-20">
-      <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-600">অ্যাকাউন্ট পুনরুদ্ধার</p>
-      <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-800">পাসওয়ার্ড ভুলে গেছেন?</h1>
-      <p className="mt-1.5 text-sm text-slate-500">আপনার ইমেইল দিন — রিসেট লিংক পাঠিয়ে দেব।</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-600">Account recovery</p>
+      <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-800">Forgot password?</h1>
+      <p className="mt-1.5 text-sm text-slate-500">Enter your email — we’ll send a reset link.</p>
       <form onSubmit={submit} className="mt-6 space-y-4">
-        <Field label="ইমেইল" required>
+        <Field label="Email" required>
           <Input type="email" autoFocus autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12" />
         </Field>
-        <Button type="submit" size="lg" loading={busy} className="w-full"><Send size={17} /> রিসেট লিংক পাঠান</Button>
+        <Button type="submit" size="lg" loading={busy} className="w-full"><Send size={17} /> Send reset link</Button>
       </form>
-      <Link href="/login" className="mt-5 text-center text-[13px] font-semibold text-slate-400 hover:text-slate-600">← লগইনে ফিরুন</Link>
+      <Link href="/login" className="mt-5 text-center text-[13px] font-semibold text-slate-400 hover:text-slate-600">← Back to login</Link>
     </div>
   );
 }

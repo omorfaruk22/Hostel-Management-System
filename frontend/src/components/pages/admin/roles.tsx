@@ -33,7 +33,7 @@ export function RolesPage() {
       setAllPerms(Array.isArray(p) ? p : []);
       setSelected((cur) => cur ? list.find((x) => x._id === cur._id) ?? list[0] ?? null : list[0] ?? null);
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'ভূমিকা লোড ব্যর্থ');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Failed to load roles');
     } finally { setLoading(false); }
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
@@ -52,10 +52,10 @@ export function RolesPage() {
     setSaving(true);
     try {
       await api.patch(`/roles/${selected._id}`, { name: selected.name, permissions: selected.permissions });
-      toast('success', 'ভূমিকার অনুমতি সংরক্ষিত হয়েছে');
+      toast('success', 'Role permissions saved');
       load();
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'সংরক্ষণ ব্যর্থ');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Failed to save');
     } finally { setSaving(false); }
   };
 
@@ -63,12 +63,12 @@ export function RolesPage() {
     setSaving(true);
     try {
       await api.post('/roles', { ...newRole, permissions: [] });
-      toast('success', 'নতুন ভূমিকা তৈরি হয়েছে');
+      toast('success', 'New role created');
       setCreateOpen(false);
       setNewRole({ name: '', slug: '', description: '' });
       load();
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'তৈরি ব্যর্থ');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Creation failed');
     } finally { setSaving(false); }
   };
 
@@ -76,11 +76,11 @@ export function RolesPage() {
     if (!deleteTarget) return;
     try {
       await api.del(`/roles/${deleteTarget._id}`);
-      toast('success', 'ভূমিকা মুছে ফেলা হয়েছে');
+      toast('success', 'Role deleted');
       setDeleteTarget(null);
       load();
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'মুছতে ব্যর্থ');
+      toast('error', err instanceof ApiRequestError ? err.message : 'Failed to delete');
     }
   };
 
@@ -96,16 +96,16 @@ export function RolesPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><ShieldCheck size={20} className="text-brand-600" /> ভূমিকা ও অনুমতি</h1>
-          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">RBAC — প্রতিটি অনুমতি ব্যাকএন্ডে কড়াকড়িভাবে প্রয়োগ হয়</p>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2"><ShieldCheck size={20} className="text-brand-600" /> Roles & Permissions</h1>
+          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">RBAC — every permission is strictly enforced on the server</p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}><Plus size={16} /> নতুন ভূমিকা</Button>
+        <Button onClick={() => setCreateOpen(true)}><Plus size={16} /> New role</Button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Role list */}
         <Card className="lg:col-span-4 h-fit">
-          <div className="border-b border-slate-100 dark:border-slate-700/60 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-slate-400">ভূমিকাসমূহ ({roles.length})</div>
+          <div className="border-b border-slate-100 dark:border-slate-700/60 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-slate-400">Roles ({roles.length})</div>
           <div className="p-2 max-h-[70vh] overflow-y-auto">
             {roles.map((role) => (
               <button
@@ -115,17 +115,17 @@ export function RolesPage() {
               >
                 <span>
                   <span className="block text-[13px] font-bold text-slate-800 dark:text-slate-100">{role.name}</span>
-                  <span className="block font-mono text-[10px] text-slate-400">{role.slug} · {role.permissions.includes('*') ? 'সব অনুমতি' : `${role.permissions.length} টি অনুমতি`}</span>
+                  <span className="block font-mono text-[10px] text-slate-400">{role.slug} · {role.permissions.includes('*') ? 'Allow all' : `${role.permissions.length} permissions`}</span>
                 </span>
                 <span className="flex items-center gap-1">
-                  {role.isSystem && <Badge tone="slate">সিস্টেম</Badge>}
+                  {role.isSystem && <Badge tone="slate">System</Badge>}
                   {!role.isSystem && (
                     <span onClick={(e) => { e.stopPropagation(); setDeleteTarget(role); }} className="rounded-md p-1.5 text-slate-300 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40"><Trash2 size={14} /></span>
                   )}
                 </span>
               </button>
             ))}
-            {roles.length === 0 && <EmptyState title="কোনো ভূমিকা নেই" />}
+            {roles.length === 0 && <EmptyState title="No roles" />}
           </div>
         </Card>
 
@@ -138,11 +138,11 @@ export function RolesPage() {
                   <p className="text-[14px] font-bold text-slate-800 dark:text-slate-100">{selected.name}</p>
                   <p className="font-mono text-[11px] text-slate-400">{selected.slug}</p>
                 </div>
-                <Button size="sm" onClick={save} loading={saving} disabled={selected.isSystem && selected.slug === 'owner'}><Save size={15} /> সংরক্ষণ</Button>
+                <Button size="sm" onClick={save} loading={saving} disabled={selected.isSystem && selected.slug === 'owner'}><Save size={15} /> Save</Button>
               </div>
               <div className="max-h-[70vh] overflow-y-auto p-5 space-y-5">
                 {selected.permissions.includes('*') && (
-                  <p className="rounded-lg bg-violet-50 dark:bg-violet-950/40 px-3 py-2 text-[12px] font-semibold text-violet-700 dark:text-violet-300">মালিক (*) — সব অনুমতি স্বয়ংক্রিয়ভাবে রয়েছে</p>
+                  <p className="rounded-lg bg-violet-50 dark:bg-violet-950/40 px-3 py-2 text-[12px] font-semibold text-violet-700 dark:text-violet-300">Owner (*) — all permissions automatically</p>
                 )}
                 {Object.entries(grouped).sort().map(([mod, perms]) => (
                   <div key={mod}>
@@ -166,23 +166,23 @@ export function RolesPage() {
               </div>
             </>
           ) : (
-            <EmptyState title="একটি ভূমিকা নির্বাচন করুন" />
+            <EmptyState title="Select a role" />
           )}
         </Card>
       </div>
 
       {/* Create role modal */}
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="নতুন ভূমিকা"
-        footer={<><Button variant="outline" onClick={() => setCreateOpen(false)}>বাতিল</Button><Button loading={saving} onClick={createRole}>তৈরি করুন</Button></>}>
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New role"
+        footer={<><Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button><Button loading={saving} onClick={createRole}>Create</Button></>}>
         <div className="space-y-4">
-          <Field label="ভূমিকার নাম" required><Input value={newRole.name} onChange={(e) => setNewRole((r) => ({ ...r, name: e.target.value }))} placeholder="যেমন: অ্যাকাউন্টস অ্যাসিস্ট্যান্ট" /></Field>
-          <Field label="স্লাগ (ইংরেজি, ছোট হাতের)" required><Input value={newRole.slug} onChange={(e) => setNewRole((r) => ({ ...r, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }))} placeholder="accounts-assistant" /></Field>
-          <Field label="বিবরণ"><Textarea value={newRole.description} onChange={(e) => setNewRole((r) => ({ ...r, description: e.target.value }))} rows={2} /></Field>
-          <p className="text-[11px] text-slate-400">তৈরির পর ডানপাশের গ্রিড থেকে অনুমতি চালু/বন্ধ করুন।</p>
+          <Field label="Role name" required><Input value={newRole.name} onChange={(e) => setNewRole((r) => ({ ...r, name: e.target.value }))} placeholder="e.g. accounts assistant" /></Field>
+          <Field label="Slug (lowercase English)" required><Input value={newRole.slug} onChange={(e) => setNewRole((r) => ({ ...r, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }))} placeholder="accounts-assistant" /></Field>
+          <Field label="Description"><Textarea value={newRole.description} onChange={(e) => setNewRole((r) => ({ ...r, description: e.target.value }))} rows={2} /></Field>
+          <p className="text-[11px] text-slate-400">After creating, toggle permissions on/off from the grid on the right.</p>
         </div>
       </Modal>
 
-      <ConfirmDialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={removeRole} danger title="ভূমিকা মুছুন" message={`"${deleteTarget?.name}" ভূমিকাটি স্থায়ীভাবে মুছে যাবে। এই ভূমিকার ব্যবহারকারীরা লগইন করতে পারবেন না।`} confirmLabel="মুছে ফেলুন" />
+      <ConfirmDialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={removeRole} danger title="Delete role" message={`"${deleteTarget?.name}" This role will be permanently deleted. Users with this role will not be able to log in.`} confirmLabel="Delete" />
     </div>
   );
 }

@@ -5,40 +5,40 @@ import { Badge, statusTone } from '@/components/ui/core';
 import { formatBDT } from '@/lib/utils';
 
 const fields: FieldDef[] = [
-  { name: 'branch', label: 'শাখা (ফাঁকা = সব শাখায় প্রযোজ্য)', type: 'select', optionsFrom: { endpoint: 'branches', query: 'status=active', label: (b) => `${b.name} (${b.code})` } },
-  { name: 'name', label: 'ফি-এর নাম', required: true, placeholder: 'মাসিক বাসা ভাড়া' },
-  { name: 'category', label: 'ক্যাটাগরি', type: 'select', required: true, options: [
-    { label: 'ভর্তি ফি', value: 'admission' }, { label: 'মাসিক ভাড়া', value: 'monthly_rent' }, { label: 'মিল', value: 'meal' },
-    { label: 'ইউটিলিটি', value: 'utility' }, { label: 'নিরাপত্তা জামানত', value: 'security_deposit' }, { label: 'লেট ফি', value: 'late_fee' }, { label: 'অন্যান্য', value: 'other' },
+  { name: 'branch', label: 'Branch (blank = applies to all branches)', type: 'select', optionsFrom: { endpoint: 'branches', query: 'status=active', label: (b) => `${b.name} (${b.code})` } },
+  { name: 'name', label: 'Fee name', required: true, placeholder: 'Monthly rent' },
+  { name: 'category', label: 'Category', type: 'select', required: true, options: [
+    { label: 'Admission fee', value: 'admission' }, { label: 'Monthly rent', value: 'monthly_rent' }, { label: 'Meals', value: 'meal' },
+    { label: 'Utility', value: 'utility' }, { label: 'Security deposit', value: 'security_deposit' }, { label: 'Late fee', value: 'late_fee' }, { label: 'Other', value: 'other' },
   ] },
-  { name: 'amount', label: 'পরিমাণ (৳)', type: 'number', required: true, min: 0 },
-  { name: 'frequency', label: 'ফ্রিকোয়েন্সি', type: 'select', required: true, options: [{ label: 'মাসিক', value: 'monthly' }, { label: 'এককালীন', value: 'one_time' }] },
-  { name: 'dueDay', label: 'পেমেন্টের শেষ তারিখ (মাসের দিন)', type: 'number', min: 1, hint: '১–২৮' },
-  { name: 'graceDays', label: 'গ্রেস দিন', type: 'number', min: 0 },
-  { name: 'lateFeeFlat', label: 'লেট ফি (ফ্ল্যাট ৳)', type: 'number', min: 0 },
-  { name: 'lateFeePercent', label: 'লেট ফি (%)', type: 'number', min: 0 },
-  { name: 'recurring', label: 'মাসিক ইনভয়েসে স্বয়ংক্রিয় অন্তর্ভুক্ত', type: 'select', options: [{ label: 'হ্যাঁ (recurring)', value: 'true' }, { label: 'না', value: 'false' }], hint: 'monthly_rent/meal ক্যাটাগরির recurring ফি প্রতি মাসে ইনভয়েসে যাবে' },
-  { name: 'description', label: 'বিবরণ', type: 'textarea', colSpan: 2 },
+  { name: 'amount', label: 'Amount (৳)', type: 'number', required: true, min: 0 },
+  { name: 'frequency', label: 'Frequency', type: 'select', required: true, options: [{ label: 'Monthly', value: 'monthly' }, { label: 'One-time', value: 'one_time' }] },
+  { name: 'dueDay', label: 'Payment due day (day of month)', type: 'number', min: 1, hint: '1–28' },
+  { name: 'graceDays', label: 'Grace days', type: 'number', min: 0 },
+  { name: 'lateFeeFlat', label: 'Late fee (flat ৳)', type: 'number', min: 0 },
+  { name: 'lateFeePercent', label: 'Late fee (%)', type: 'number', min: 0 },
+  { name: 'recurring', label: 'Automatically included in monthly invoices', type: 'select', options: [{ label: 'Yes (recurring)', value: 'true' }, { label: 'No', value: 'false' }], hint: 'monthly_rent/meal recurring fees are invoiced every month' },
+  { name: 'description', label: 'Description', type: 'textarea', colSpan: 2 },
 ];
 
 export function FeeStructuresPage() {
   const columns: ColumnDef<any>[] = [
-    { key: 'name', header: 'ফি', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.name}</p><p className="text-[11px] uppercase text-slate-400">{r.category}</p></div>) },
-    { key: 'branch', header: 'শাখা', render: (r) => r.branch?.name ?? <Badge tone="slate">সব শাখা</Badge>, className: 'hidden md:table-cell' },
-    { key: 'amount', header: 'পরিমাণ', render: (r) => <span className="tabular-nums font-semibold">{formatBDT(r.amount)}</span> },
-    { key: 'frequency', header: 'ফ্রিকোয়েন্সি', render: (r) => r.frequency === 'monthly' ? 'মাসিক' : 'এককালীন', className: 'hidden sm:table-cell' },
-    { key: 'recurring', header: 'রিকারিং', render: (r) => r.recurring ? <Badge tone="teal">হ্যাঁ</Badge> : <Badge tone="slate">না</Badge>, className: 'hidden lg:table-cell' },
-    { key: 'status', header: 'স্ট্যাটাস', render: (r) => <Badge tone={statusTone(r.status)}>{r.status ?? 'active'}</Badge> },
+    { key: 'name', header: 'Fee', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.name}</p><p className="text-[11px] uppercase text-slate-400">{r.category}</p></div>) },
+    { key: 'branch', header: 'Branch', render: (r) => r.branch?.name ?? <Badge tone="slate">All branches</Badge>, className: 'hidden md:table-cell' },
+    { key: 'amount', header: 'Amount', render: (r) => <span className="tabular-nums font-semibold">{formatBDT(r.amount)}</span> },
+    { key: 'frequency', header: 'Frequency', render: (r) => r.frequency === 'monthly' ? 'Monthly' : 'One-time', className: 'hidden sm:table-cell' },
+    { key: 'recurring', header: 'Recurring', render: (r) => r.recurring ? <Badge tone="teal">Yes</Badge> : <Badge tone="slate">No</Badge>, className: 'hidden lg:table-cell' },
+    { key: 'status', header: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status ?? 'active'}</Badge> },
   ];
   return (
     <CrudPage
-      title="ফি কাঠামো"
-      subtitle="ভর্তি ফি, মাসিক ভাড়া, মিল ও ইউটিলিটি রেট — recurring ফি থেকে মাসিক ইনভয়েস তৈরি হবে"
+      title="Fee Structures"
+      subtitle="Admission fee, monthly rent, meal and utility rates — monthly invoices are generated from recurring fees"
       endpoint="fee-structures"
       columns={columns}
       fields={fields}
-      searchPlaceholder="ফি-এর নাম বা ক্যাটাগরি…"
-      createLabel="নতুন ফি কাঠামো"
+      searchPlaceholder="Fee name or category…"
+      createLabel="New fee structure"
       transformPayload={(v) => ({ ...v, amount: Number(v.amount), recurring: v.recurring === 'true' || v.recurring === true, dueDay: v.dueDay ? Number(v.dueDay) : undefined, graceDays: v.graceDays ? Number(v.graceDays) : undefined, lateFeeFlat: v.lateFeeFlat ? Number(v.lateFeeFlat) : undefined, lateFeePercent: v.lateFeePercent ? Number(v.lateFeePercent) : undefined })}
     />
   );
