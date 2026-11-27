@@ -1,0 +1,239 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  GraduationCap, BedDouble, BadgeDollarSign, TrendingDown, FileWarning, Clock3, CalendarClock, Megaphone,
+  Building2, UsersRound, DoorOpen, ArrowRight, Wallet, Activity,
+} from 'lucide-react';
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell, Legend,
+} from 'recharts';
+import { api, ApiRequestError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { useToast } from '@/components/ui/toast';
+import { Card, CardContent, Badge, LoadingBlock, EmptyState } from '@/components/ui/core';
+import { formatBDT, formatNumber, formatDateTime, cn } from '@/lib/utils';
+
+interface Summary {
+  totals: {
+    branches: number; students: number; staff: number; buildings: number; rooms: number;
+    beds: number; occupiedBeds: number; availableBeds: number; occupancyRate: number;
+  };
+  finance: {
+    monthlyIncome: number; monthlyExpenses: number; outstandingDues: number;
+    unpaidInvoices: number; pendingPayments: number;
+  };
+  attendance: { date: string } & Record<string, number | string>;
+  pendingLeaveRequests: number;
+  pendingComplaints: number;
+  recentAdmissions: any[];
+  recentActivities: any[];
+}
+
+const statDefs = [
+  { key: 'students', label: 'মোট শিক্ষার্থী', icon: GraduationCap, tone: 'from-teal-500 to-emerald-600', href: '/students' },
+  { key: 'occupancy', label: 'বেড দখল হার', icon: BedDouble, tone: 'from-amber-400 to-orange-500', href: '/allocations' },
+  { key: 'income', label: 'মাসিক আয়', icon: BadgeDollarSign, tone: 'from-emerald-500 to-green-600', href: '/accounting' },
+  { key: 'dues', label: 'বকেয়া (অপরিশোধিত)', icon: FileWarning, tone: 'from-rose-500 to-red-600', href: '/invoices' },
+] as const;
+
+export function DashboardPage() {
+  const { branch, user } = useAuth();
+  const toast = useToast();
+  const [data, setData] = useState<Summary | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = branch ? `?branch=${branch}` : '';
+      const res = await api.get<Summary>(`/dashboard/summary${params}`);
+      setData(res);
+    } catch (err) {
+      toast('error', err instanceof ApiRequestError ? err.message : 'ড্যাশবোর্ড লোড ব্যর্থ হয়েছে');
+    } finally {
+      setLoading(false);
+    }
+  }, [branch, toast]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (loading) return <LoadingBlock label="ড্যাশবোর্ড লোড হচ্ছে…" />;
+  if (!data) return <EmptyState title="ড্যাশবোর্ড আনতে ব্যর্থ হয়েছে" hint="আবার চেষ্টা করুন।" />;
+
+  const { totals, finance } = data;
+  const net = finance.monthlyIncome - finance.monthlyExpenses;
+  const occupancyData = [
+    { name: 'দখলকৃত', value: totals.occupiedBeds, color: '#0f766e' },
+    { name: 'খালি', value: totals.availableBeds, color: '#d7f2f0' },
+  ];
+  const financeData = [
+    { name: 'আয়', amount: finance.monthlyIncome },
+    { name: 'ব্যয়', amount: finance.monthlyExpenses },
+    { name: 'নিট', amount: net },
+  ];
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">এক নজরে সব</p>
+          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-800 dark:text-slate-100">স্বাগতম, {user?.name?.split(' ')[0]} 👋</h1>
+          <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">আজকের রিয়েল-টাইম ওভারভিউ — কোনো ডেমো ডেটা নয়, সরাসরি ডাটাবেস থেকে।</p>
+        </div>
+        <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-400">
+          <Activity size={13} /> সর্বশেষ আপডেট: এই মাত্র
+        </div>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {statDefs.map((s) => {
+          const Icon = s.icon;
+          const value = s.key === 'students' ? formatNumber(totals.students)
+            : s.key === 'occupancy' ? `${totals.occupancyRate}%`
+            : s.key === 'income' ? formatBDT(finance.monthlyIncome)
+            : formatBDT(finance.outstandingDues);
+          const sub = s.key === 'students' ? `${formatNumber(totals.staff)} জন স্টাফ`
+            : s.key === 'occupancy' ? `${totals.occupiedBeds}/${totals.beds} বেড দখল`
+            : s.key === 'income' ? `ব্যয় ${formatBDT(finance.monthlyExpenses)}`
+            : `${formatNumber(finance.unpaidInvoices)} টি অপরিশোধিত ইনভয়েস`;
+          return (
+            <Link key={s.key} href={s.href} className="group">
+              <Card className="relative overflow-hidden p-4 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-popover">
+                <div className={cn('absolute -right-4 -top-4 h-24 w-24 rounded-full bg-gradient-to-br opacity-[0.12]', s.tone)} />
+                <Icon size={20} className="text-slate-400" strokeWidth={1.8} />
+                <p className="mt-2.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">{s.label}</p>
+                <p className="mt-0.5 text-xl sm:text-2xl font-black tabular-nums tracking-tight text-slate-800 dark:text-slate-100">{value}</p>
+                <p className="mt-1 text-[11px] font-medium text-slate-400">{sub}</p>
+              </Card>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Secondary stats */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-center">
+        {[
+          { label: 'শাখা', value: formatNumber(totals.branches), icon: Building2 },
+          { label: 'ভবন', value: formatNumber(totals.buildings), icon: Building2 },
+          { label: 'রুম', value: formatNumber(totals.rooms), icon: DoorOpen },
+          { label: 'স্টাফ', value: formatNumber(totals.staff), icon: UsersRound },
+        ].map((s) => (
+          <Card key={s.label} className="px-3 py-3.5">
+            <p className="text-[11px] font-semibold text-slate-400">{s.label}</p>
+            <p className="mt-0.5 text-lg font-extrabold tabular-nums text-slate-800 dark:text-slate-100">{s.value}</p>
+          </Card>
+        ))}
+      </div>
+
+      {/* Charts row */}
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/60 px-5 py-3.5">
+            <h2 className="text-[14px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><Wallet size={16} className="text-brand-600" /> এই মাসের আয়–ব্যয়</h2>
+            <Badge tone={net >= 0 ? 'green' : 'red'}>{net >= 0 ? 'লাভ' : 'ক্ষতি'} {formatBDT(Math.abs(net))}</Badge>
+          </div>
+          <div className="h-56 px-3 py-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={financeData} margin={{ left: 4, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
+                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} tickFormatter={(v: number) => `৳${Math.round(v / 1000)}k`} />
+                <Tooltip formatter={(v: any) => [formatBDT(Number(v)), '']} cursor={{ fill: 'rgba(15,118,110,0.06)' }} />
+                <Bar dataKey="amount" radius={[6, 6, 0, 0]} maxBarSize={64}>
+                  {financeData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.name === 'ব্যয়' ? '#f43f5e' : entry.name === 'নিট' ? '#eab308' : '#0f766e'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <div className="border-b border-slate-100 dark:border-slate-700/60 px-5 py-3.5">
+            <h2 className="text-[14px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><BedDouble size={16} className="text-brand-600" /> বেড দখলের চিত্র</h2>
+          </div>
+          <div className="h-56 px-3 py-2">
+            {totals.beds === 0 ? (
+              <EmptyState title="এখনো কোনো বেড যোগ করা হয়নি" hint="শাখা → ভবন → রুম → বেড যোগ করুন।" />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={occupancyData} dataKey="value" innerRadius={52} outerRadius={74} paddingAngle={3} strokeWidth={2}>
+                    {occupancyData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
+                  </Pie>
+                  <Legend iconType="circle" iconSize={8} />
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Pending actions */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          { label: 'পেন্ডিং পেমেন্ট যাচাই', value: data.finance.pendingPayments, href: '/payments', icon: Clock3, tone: 'text-amber-600 bg-amber-50 dark:bg-amber-500/10 dark:text-amber-400' },
+          { label: 'পেন্ডিং ছুটির আবেদন', value: data.pendingLeaveRequests, href: '/leave', icon: CalendarClock, tone: 'text-violet-600 bg-violet-50 dark:bg-violet-500/10 dark:text-violet-400' },
+          { label: 'খোলা অভিযোগ', value: data.pendingComplaints, href: '/complaints', icon: Megaphone, tone: 'text-rose-600 bg-rose-50 dark:bg-rose-500/10 dark:text-rose-400' },
+        ].map((s) => (
+          <Link key={s.label} href={s.href}>
+            <Card className="flex items-center gap-3 p-4 hover:shadow-popover transition-shadow">
+              <span className={cn('rounded-xl p-2.5', s.tone)}><s.icon size={20} /></span>
+              <span className="min-w-0">
+                <span className="block text-xl font-black tabular-nums text-slate-800 dark:text-slate-100">{formatNumber(s.value)}</span>
+                <span className="block text-[11px] font-semibold text-slate-400 truncate">{s.label}</span>
+              </span>
+              <ArrowRight size={16} className="ml-auto text-slate-300" />
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      {/* Recent panels */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/60 px-5 py-3.5">
+            <h2 className="text-[14px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><GraduationCap size={16} className="text-brand-600" /> সাম্প্রতিক ভর্তি</h2>
+            <Link href="/students" className="text-[11px] font-bold text-brand-600 hover:underline flex items-center gap-1">সব দেখুন <ArrowRight size={12} /></Link>
+          </div>
+          <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
+            {data.recentAdmissions?.length ? data.recentAdmissions.map((s: any) => (
+              <div key={s._id ?? s.studentId} className="flex items-center gap-3 px-5 py-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-900/40 text-[12px] font-bold text-brand-700 dark:text-brand-300">{(s.name || '?').charAt(0)}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-slate-700 dark:text-slate-200">{s.name}</p>
+                  <p className="text-[11px] text-slate-400">{s.studentId}{s.branch?.name ? ` · ${s.branch.name}` : ''}</p>
+                </div>
+                <Badge tone={s.status === 'active' ? 'green' : 'slate'}>{s.status}</Badge>
+              </div>
+            )) : <div className="px-5 py-8 text-center text-sm text-slate-400">এখনো ভর্তি নেই — ভর্তি মডিউল থেকে নতুন শিক্ষার্থী যোগ করুন।</div>}
+          </div>
+        </Card>
+
+        <Card>
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/60 px-5 py-3.5">
+            <h2 className="text-[14px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><TrendingDown size={16} className="text-brand-600" /> সাম্প্রতিক কার্যকলাপ</h2>
+            <Link href="/audit-logs" className="text-[11px] font-bold text-brand-600 hover:underline flex items-center gap-1">অডিট লগ <ArrowRight size={12} /></Link>
+          </div>
+          <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
+            {data.recentActivities?.length ? data.recentActivities.map((a: any, i: number) => (
+              <div key={a._id ?? i} className="flex items-start gap-3 px-5 py-3">
+                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-400" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] leading-snug text-slate-600 dark:text-slate-300"><span className="font-semibold">{a.module}</span> · {a.action}</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">{a.actorLabel ?? 'সিস্টেম'}{a.branch?.name ? ` · ${a.branch.name}` : ''} · {formatDateTime(a.createdAt)}</p>
+                </div>
+              </div>
+            )) : <div className="px-5 py-8 text-center text-sm text-slate-400">এখনো কোনো কার্যক্রম নেই।</div>}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
