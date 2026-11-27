@@ -19,6 +19,9 @@ async function bootstrap() {
     logger: ['error', 'warn', 'log'],
     rawBody: false,
   });
+  // Behind Render/Railway/Vercel proxies: honor X-Forwarded-For so req.ip
+  // reflects the real client (correct throttling and auth metadata).
+  app.set('trust proxy', 1);
   const config = app.get(ConfigService);
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));

@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { Types } from 'mongoose';
 
 export interface ScopedUser {
@@ -15,6 +15,9 @@ export interface ScopedUser {
 export class BranchScopeService {
   /** Returns a mongoose-compatible filter fragment for the branch field. */
   filter(user: ScopedUser, requestedBranch?: string, field = 'branch'): Record<string, unknown> {
+    if (requestedBranch && !Types.ObjectId.isValid(String(requestedBranch))) {
+      throw new BadRequestException('শাখার আইডি সঠিক নয়');
+    }
     if (user?.isSuper) {
       return requestedBranch ? { [field]: new Types.ObjectId(requestedBranch) } : {};
     }
@@ -45,6 +48,9 @@ export class BranchScopeService {
   /** Picks the effective branch for a write operation (requested or single assigned). */
   resolveWriteBranch(user: ScopedUser, requestedBranch?: string): string {
     if (requestedBranch) {
+      if (!Types.ObjectId.isValid(String(requestedBranch))) {
+        throw new BadRequestException('শাখার আইডি সঠিক নয়');
+      }
       this.assert(user, requestedBranch);
       return String(requestedBranch);
     }

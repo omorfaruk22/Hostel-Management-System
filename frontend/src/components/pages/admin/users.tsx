@@ -15,12 +15,12 @@ export function UsersPage() {
     { name: 'name', label: 'নাম', required: true },
     { name: 'email', label: 'ইমেইল', type: 'email', required: true },
     { name: 'phone', label: 'ফোন', type: 'tel' },
-    { name: 'password', label: 'পাসওয়ার্ড (নতুন হলে)', type: 'password', hint: 'কমপক্ষে ৮ অক্ষর, একটি বড় হাতের অক্ষর ও একটি সংখ্যা' },
+    { name: 'password', label: 'পাসওয়ার্ড', type: 'password', requiredOnCreate: true, hint: 'নতুন একাউন্টের জন্য আবশ্যক — কমপক্ষে ৮ অক্ষর, একটি বড় হাতের অক্ষর ও একটি সংখ্যা' },
     { name: 'roleSlug', label: 'ভূমিকা', type: 'select', required: true, options: roleOptions },
-    { name: 'assignedBranches', label: 'নির্ধারিত শাখা (IDs, কমা দিয়ে)', placeholder: 'branchId1, branchId2', hint: 'owner/admin ছাড়া সবার জন্য আবশ্যক' },
-    { name: 'linkedStudent', label: 'লিংকড শিক্ষার্থী ID', placeholder: 'student role-এর ক্ষেত্রে' },
-    { name: 'linkedGuardian', label: 'লিংকড অভিভাবক ID', placeholder: 'guardian role-এর ক্ষেত্রে' },
-    { name: 'linkedStaff', label: 'লিংকড স্টাফ ID', placeholder: 'staff role-এর ক্ষেত্রে' },
+    { name: 'assignedBranches', label: 'নির্ধারিত শাখা', type: 'multiselect', colSpan: 2, hint: 'owner/admin ছাড়া সবার জন্য শাখা বেছে দিন (Ctrl/Cmd চেপে বহু নির্বাচন)', optionsFrom: { endpoint: 'branches', query: 'status=active', label: (b) => `${b.name} (${b.code})` } },
+    { name: 'linkedStudent', label: 'লিংকড শিক্ষার্থী', type: 'select', optionsFrom: { endpoint: 'students', query: 'status=active', label: (x) => `${x.name} — ${x.studentId ?? ''}` } },
+    { name: 'linkedGuardian', label: 'লিংকড অভিভাবক', type: 'select', optionsFrom: { endpoint: 'guardians', query: 'limit=100', label: (x) => `${x.name} — ${x.phone ?? ''}` } },
+    { name: 'linkedStaff', label: 'লিংকড স্টাফ', type: 'select', optionsFrom: { endpoint: 'staff', query: 'status=active', label: (x) => `${x.name} — ${x.designation ?? ''} (${x.employeeId ?? ''})` } },
   ];
 
   const columns: ColumnDef<any>[] = [
@@ -44,14 +44,8 @@ export function UsersPage() {
       columns={columns}
       fields={fields}
       searchPlaceholder="নাম, ইমেইল বা ফোন…"
+      canDelete={false}
       createLabel="নতুন ব্যবহারকারী"
-      transformPayload={(v) => {
-        const { assignedBranches, ...rest } = v as any;
-        return {
-          ...rest,
-          assignedBranches: assignedBranches ? String(assignedBranches).split(',').map((x) => x.trim()).filter(Boolean) : undefined,
-        };
-      }}
     />
   );
 }

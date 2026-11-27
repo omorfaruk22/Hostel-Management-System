@@ -5,6 +5,7 @@ import type { ApiResponse, LoginResponse, AuthUser } from './types';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api/v1';
 
 const TOKEN_KEY = 'hms_access_token';
+const REFRESH_KEY = 'hms_refresh_token';
 
 /**
  * The backend stores money as BSON Decimal128 and serves mostly `.lean()`
@@ -37,6 +38,15 @@ export const tokenStore = {
   },
 };
 
+export const refreshStore = {
+  get: () => (typeof window === 'undefined' ? null : window.localStorage.getItem(REFRESH_KEY)),
+  set: (token: string | null) => {
+    if (typeof window === 'undefined') return;
+    if (token) window.localStorage.setItem(REFRESH_KEY, token);
+    else window.localStorage.removeItem(REFRESH_KEY);
+  },
+};
+
 export class ApiRequestError extends Error {
   status: number;
   code?: string;
@@ -57,7 +67,30 @@ interface RequestOptions {
   anonymous?: boolean;
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Single-flight refresh: concurrent 401s share one refresh request. */
+let refreshing: Promise<string | null> | null = null;
+
+async function doRefresh(): Promise<string | null> {
+  const rt = refreshStore.get();
+  if (!rt) return null;
+  try {
+    const res = await fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: rt }),
+      credentials: 'include',
+    });
+    const json = (await res.json().catch(() => null)) as ApiResponse<{ accessToken: string; refreshToken: string }> | null;
+    if (!res.ok || !json?.success || !json.data?.accessToken) return null;
+    tokenStore.set(json.data.accessToken);
+    refreshStore.set(json.data.refreshToken ?? null);
+    return json.data.accessToken;
+  } catch {
+    return null;
+  }
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}, isRetry = false): Promise<T> {
   const { method = 'GET', body, formData, anonymous } = options;
   const headers: Record<string, string> = {};
   if (!anonymous) {
@@ -72,6 +105,16 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     payload = JSON.stringify(body);
   }
   const res = await fetch(`${API_URL}${path}`, { method, headers, body: payload, credentials: 'include' });
+  if (res.status === 401 && !anonymous && !isRetry) {
+    // Access token expired (15 min) → rotate the pair once and retry.
+    const next = await (refreshing ??= doRefresh().finally(() => { refreshing = null; }));
+    if (next) return apiRequest<T>(path, options, true);
+    tokenStore.set(null);
+    refreshStore.set(null);
+    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+      window.location.assign('/login');
+    }
+  }
   let json: ApiResponse<T> | null = null;
   try {
     json = (await res.json()) as ApiResponse<T>;

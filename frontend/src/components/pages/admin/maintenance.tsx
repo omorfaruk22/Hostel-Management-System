@@ -34,6 +34,7 @@ export function MaintenancePage() {
       endpoint="maintenance"
       columns={columns}
       fields={fields}
+      canDelete={false}
       searchPlaceholder="শিরোনাম বা অবস্থান…"
       createLabel="নতুন অনুরোধ"
     />

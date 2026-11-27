@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { api, tokenStore } from './api';
+import { api, tokenStore, refreshStore } from './api';
 import type { AuthUser } from './types';
 
 export interface BranchOption {
@@ -78,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch {
         tokenStore.set(null);
+        refreshStore.set(null);
         setUser(null);
       } finally {
         setLoading(false);
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (email: string, password: string) => {
     const res = await api.login(email, password);
     tokenStore.set(res.accessToken);
+    refreshStore.set(res.refreshToken ?? null);
     setUser(res.user);
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('hms_branch') ?? '';
@@ -102,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await api.logout();
     tokenStore.set(null);
+    refreshStore.set(null);
     setUser(null);
     setBranchState('');
     setBranches([]);

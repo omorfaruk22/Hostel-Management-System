@@ -182,6 +182,19 @@ export class UsersService {
     if (exists) throw new BadRequestException('এই ইমেইল দিয়ে আগেই একাউন্ট আছে');
     const rolePerms = await this.roles.permissionsOf(dto.roleSlug);
     if (rolePerms.length === 0) throw new BadRequestException(`অজানা role: ${dto.roleSlug}`);
+    // Non owner/admin accounts must be scoped to at least one branch, with valid ids.
+    const branchIds = (dto.assignedBranches || []).map((b) => String(b).trim()).filter(Boolean);
+    if (!['owner', 'admin'].includes(dto.roleSlug) && branchIds.length === 0) {
+      throw new BadRequestException('এই ভূমিকার জন্য অন্তত একটি শাখা নির্বাচন করুন');
+    }
+    for (const b of branchIds) {
+      if (!Types.ObjectId.isValid(b)) throw new BadRequestException('শাখার আইডি সঠিক নয়');
+    }
+    for (const [key, value] of Object.entries({ linkedStudent: dto.linkedStudent, linkedGuardian: dto.linkedGuardian, linkedStaff: dto.linkedStaff })) {
+      if (value && !Types.ObjectId.isValid(String(value))) {
+        throw new BadRequestException(`${key}-এর আইডি সঠিক নয়`);
+      }
+    }
     const passwordHash = await this.hashPassword(dto.password);
     const created = await this.model.create({
       name: dto.name,
@@ -189,7 +202,7 @@ export class UsersService {
       phone: dto.phone,
       passwordHash,
       roleSlug: dto.roleSlug,
-      assignedBranches: (dto.assignedBranches || []).map((b) => new Types.ObjectId(b)),
+      assignedBranches: branchIds.map((b) => new Types.ObjectId(b)),
       linkedStudent: dto.linkedStudent ? new Types.ObjectId(dto.linkedStudent) : undefined,
       linkedGuardian: dto.linkedGuardian ? new Types.ObjectId(dto.linkedGuardian) : undefined,
       linkedStaff: dto.linkedStaff ? new Types.ObjectId(dto.linkedStaff) : undefined,

@@ -100,6 +100,7 @@ export function AdmissionsPage() {
         columns={columns}
         fields={fields}
         searchPlaceholder="নাম বা ফোন…"
+        canEdit={false} canDelete={false}
         createLabel="নতুন ভর্তি আবেদন"
         rowActions={(row, reload) => row.status === 'approved' ? null : (
           <>

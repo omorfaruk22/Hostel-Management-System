@@ -167,6 +167,9 @@ export class StudentsService {
 
   async create(dto: CreateStudentDto, user: any) {
     const branch = this.scope.resolveWriteBranch(user, dto.branch);
+    if (dto.guardian && !Types.ObjectId.isValid(String(dto.guardian))) {
+      throw new BadRequestException('guardian আইডি সঠিক নয়');
+    }
     const seq = await this.counters.next('student');
     const studentId = `STU-${String(seq).padStart(5, '0')}`;
     const doc = await this.model.create({

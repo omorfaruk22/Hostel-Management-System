@@ -92,6 +92,7 @@ export function BranchesPage() {
         fields={fields}
         searchPlaceholder="নাম, কোড, শহর, জেলা বা ফোন দিয়ে খুঁজুন…"
         createLabel="নতুন শাখা"
+        canDelete={false}
         rowActions={(row, reload) => (
           <>
             <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-amber-600" title={row.status === 'active' ? 'নিষ্ক্রিয় করুন' : 'সক্রিয় করুন'} onClick={() => toggleStatus(row, reload)}>

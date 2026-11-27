@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import { Button } from './core';
+import { useT } from '@/lib/locale';
 import { cn } from '@/lib/utils';
 
 export function Modal({ open, onClose, title, children, footer, wide }: {
@@ -50,15 +51,16 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
   danger?: boolean;
   loading?: boolean;
 }) {
+  const t = useT();
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <div className="flex items-start gap-3">
         <div className="rounded-full bg-amber-100 dark:bg-amber-500/15 p-2 text-amber-600 dark:text-amber-400 shrink-0"><AlertTriangle size={20} /></div>
-        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{message ?? 'আপনি কি নিশ্চিত?'}</p>
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{message ?? t('confirmTitle')}</p>
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>বাতিল</Button>
-        <Button variant={danger ? 'danger' : 'primary'} loading={loading} onClick={onConfirm}>{confirmLabel ?? 'নিশ্চিত করুন'}</Button>
+        <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
+        <Button variant={danger ? 'danger' : 'primary'} loading={loading} onClick={onConfirm}>{confirmLabel ?? t('confirmTitle')}</Button>
       </div>
     </Modal>
   );

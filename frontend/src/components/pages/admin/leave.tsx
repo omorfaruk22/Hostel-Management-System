@@ -48,6 +48,7 @@ export function LeavePage() {
       fields={fields}
       searchPlaceholder="কারণ…"
       createLabel="নতুন ছুটির আবেদন"
+      canEdit={false} canDelete={false}
       rowActions={(row, reload) => row.status === 'pending' ? (
         <>
           <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600" title="অনুমোদন" disabled={busy} onClick={() => review(row._id, 'approved', reload)}><Check size={16} /></Button>

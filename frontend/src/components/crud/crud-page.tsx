@@ -7,13 +7,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Search, Plus, Pencil, Trash2, Inbox, RefreshCw } from 'lucide-react';
 import { api, ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/locale';
 import { useToast } from '@/components/ui/toast';
 import { Button, Input, Select, Textarea, Field, Badge, EmptyState, LoadingBlock, Card, statusTone } from '@/components/ui/core';
 import { Pagination } from '@/components/ui/pagination';
 import { Modal, ConfirmDialog } from '@/components/ui/modal';
 import { cn } from '@/lib/utils';
 
-type FieldType = 'text' | 'email' | 'number' | 'tel' | 'date' | 'datetime-local' | 'select' | 'textarea' | 'password' | 'time';
+type FieldType = 'text' | 'email' | 'number' | 'tel' | 'date' | 'datetime-local' | 'select' | 'multiselect' | 'textarea' | 'password' | 'time';
 
 export interface FieldDef {
   name: string;
@@ -27,6 +28,8 @@ export interface FieldDef {
   colSpan?: 1 | 2;
   hint?: string;
   min?: number;
+  /** required only when creating a new row (not on edit) */
+  requiredOnCreate?: boolean;
 }
 
 export interface ColumnDef<T> {
@@ -61,6 +64,8 @@ interface CrudPageProps<T extends Record<string, any>> {
   headerActions?: ReactNode;
   /** override the POST path used on create (default `/${endpoint}`) */
   createEndpoint?: string;
+  /** 'archive' → PATCH `/${endpoint}/:id/archive` instead of DELETE (students) */
+  deleteMode?: 'delete' | 'archive';
 }
 
 export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>) {
@@ -68,10 +73,11 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
     title, subtitle, endpoint, columns, fields, idKey = '_id' as keyof T & string,
     branchScoped = true, searchPlaceholder, createLabel, readOnly, extraFilters,
     defaultValues, transformPayload, rowActions, queryParams, headerActions,
-    canEdit = true, canDelete = true, createEndpoint,
+    canEdit = true, canDelete = true, createEndpoint, deleteMode = 'delete',
   } = props;
 
   const { branch } = useAuth();
+  const t = useT();
   const toast = useToast();
   const [items, setItems] = useState<T[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 20, totalPages: 1 });
@@ -133,7 +139,7 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
       } catch (err) {
         if (!cancelled) {
           setItems([]);
-          toast('error', err instanceof ApiRequestError ? err.message : 'তথ্য আনতে ব্যর্থ হয়েছে');
+          toast('error', err instanceof ApiRequestError ? err.message : t('fetchError'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -143,18 +149,23 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
   }, [endpoint, page, limit, debouncedSearch, branch, branchScoped, queryParams, refreshTick, toast]);
 
   const schema = useMemo(() => {
+    const isEditing = !!editing;
     const shape: Record<string, z.ZodTypeAny> = {};
     for (const f of fields) {
+      const isReq = f.required || (f.requiredOnCreate && !isEditing);
       if (f.type === 'number') {
-        shape[f.name] = f.required ? z.coerce.number({ invalid_type_error: 'সংখ্যা দিন' }).min(f.min ?? 0, 'ঋণাত্মক হতে পারে না') : z.coerce.number().optional().or(z.literal(''));
+        shape[f.name] = isReq ? z.coerce.number({ invalid_type_error: 'সংখ্যা দিন' }).min(f.min ?? 0, 'ঋণাত্মক হতে পারে না') : z.coerce.number().optional().or(z.literal(''));
       } else if (f.type === 'email') {
-        shape[f.name] = f.required ? z.string().min(1, 'আবশ্যক').email('সঠিক ইমেইল দিন') : z.union([z.literal(''), z.string().email('সঠিক ইমেইল দিন')]).optional();
+        shape[f.name] = isReq ? z.string().min(1, 'আবশ্যক').email('সঠিক ইমেইল দিন') : z.union([z.literal(''), z.string().email('সঠিক ইমেইল দিন')]).optional();
+      } else if (f.type === 'multiselect') {
+        const arr = z.array(z.string());
+        shape[f.name] = isReq ? arr.min(1, 'কমপক্ষে একটি নির্বাচন করুন') : arr.optional();
       } else {
-        shape[f.name] = f.required ? z.string().min(1, 'আবশ্যক') : z.string().optional();
+        shape[f.name] = isReq ? z.string().min(1, 'আবশ্যক') : z.string().optional();
       }
     }
     return z.object(shape);
-  }, [fields]);
+  }, [fields, editing]);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<Record<string, unknown>>({
     resolver: zodResolver(schema) as never,
@@ -173,7 +184,13 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
     const init: Record<string, unknown> = {};
     for (const f of fields) {
       const v = (row as any)[f.name];
-      init[f.name] = v === null || v === undefined ? '' : v;
+      if (f.type === 'multiselect' && Array.isArray(v)) {
+        init[f.name] = v.map((x) => (x && typeof x === 'object' ? String(x._id ?? x.id) : String(x)));
+      } else if (v === null || v === undefined) {
+        init[f.name] = f.type === 'multiselect' ? [] : '';
+      } else {
+        init[f.name] = v;
+      }
     }
     reset(init);
     setModalOpen(true);
@@ -185,19 +202,20 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
       const raw: Record<string, unknown> = { ...values };
       for (const f of fields) {
         if (raw[f.name] === '') delete raw[f.name];
+        if (f.type === 'multiselect' && Array.isArray(raw[f.name]) && (raw[f.name] as unknown[]).length === 0) delete raw[f.name];
       }
       const payload = transformPayload ? transformPayload(raw) : raw;
       if (editing) {
         await api.patch(`/${endpoint}/${editing[idKey]}`, payload);
-        toast('success', 'সফলভাবে আপডেট হয়েছে');
+        toast('success', t('updateSuccess'));
       } else {
         await api.post(`/${createEndpoint ?? endpoint}`, payload);
-        toast('success', 'সফলভাবে তৈরি হয়েছে');
+        toast('success', t('saveSuccess'));
       }
       setModalOpen(false);
       reload();
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'সংরক্ষণ ব্যর্থ হয়েছে');
+      toast('error', err instanceof ApiRequestError ? err.message : t('saveError'));
     } finally {
       setSaving(false);
     }
@@ -207,12 +225,16 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await api.del(`/${endpoint}/${deleteTarget[idKey]}`);
-      toast('success', 'মুছে ফেলা হয়েছে');
+      if (deleteMode === 'archive') {
+        await api.patch(`/${endpoint}/${deleteTarget[idKey]}/archive`, {});
+      } else {
+        await api.del(`/${endpoint}/${deleteTarget[idKey]}`);
+      }
+      toast('success', t('deleteSuccess'));
       setDeleteTarget(null);
       reload();
     } catch (err) {
-      toast('error', err instanceof ApiRequestError ? err.message : 'মুছতে ব্যর্থ হয়েছে');
+      toast('error', err instanceof ApiRequestError ? err.message : t('deleteError'));
     } finally {
       setDeleting(false);
     }
@@ -228,9 +250,9 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
         </div>
         <div className="flex items-center gap-2">
           {headerActions}
-          <Button variant="ghost" size="icon" onClick={reload} aria-label="রিফ্রেশ" title="রিফ্রেশ"><RefreshCw size={17} /></Button>
+          <Button variant="ghost" size="icon" onClick={reload} aria-label={t('refresh')} title={t('refresh')}><RefreshCw size={17} /></Button>
           {!readOnly && fields.length > 0 && (
-            <Button onClick={openCreate}><Plus size={16} />{createLabel ?? 'নতুন যোগ করুন'}</Button>
+            <Button onClick={openCreate}><Plus size={16} />{createLabel ?? t('addNew')}</Button>
           )}
         </div>
       </div>
@@ -241,7 +263,7 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 dark:border-slate-700/60 px-4 py-3">
           <div className="relative flex-1 min-w-[220px] max-w-md">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={searchPlaceholder ?? 'খুঁজুন…'} className="pl-9 h-9" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={searchPlaceholder ?? t('search')} className="pl-9 h-9" />
           </div>
           {extraFilters}
         </div>
@@ -249,14 +271,14 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
         {loading ? (
           <LoadingBlock />
         ) : items.length === 0 ? (
-          <EmptyState icon={<Inbox size={44} strokeWidth={1.2} />} title="কোনো তথ্য নেই" hint={debouncedSearch ? 'সার্চের সাথে মেলে এমন কিছু পাওয়া যায়নি।' : 'এখনো কোনো এন্ট্রি নেই — নতুন যোগ করুন।'} />
+          <EmptyState icon={<Inbox size={44} strokeWidth={1.2} />} title={t('noData')} hint={debouncedSearch ? t('noSearchResults') : t('emptyHint')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   {columns.map((c) => <th key={c.key} className={cn('px-4 py-2.5 font-semibold', c.className)}>{c.header}</th>)}
-                  {(!readOnly || rowActions || canEdit === false || canDelete === false) && <th className="px-4 py-2.5 font-semibold text-right">অ্যাকশন</th>}
+                  {(!readOnly || rowActions || canEdit === false || canDelete === false) && <th className="px-4 py-2.5 font-semibold text-right">{t('actions')}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -271,8 +293,8 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           {rowActions?.(row, reload)}
-                          {!readOnly && canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-brand-600" onClick={() => openEdit(row)} aria-label="সম্পাদনা"><Pencil size={15} /></Button>}
-                          {!readOnly && canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600" onClick={() => setDeleteTarget(row)} aria-label="মুছুন"><Trash2 size={15} /></Button>}
+                          {!readOnly && canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-brand-600" onClick={() => openEdit(row)} aria-label={t('edit')}><Pencil size={15} /></Button>}
+                          {!readOnly && canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600" onClick={() => setDeleteTarget(row)} aria-label={t('delete')}><Trash2 size={15} /></Button>}
                         </div>
                       </td>
                     )}
@@ -289,31 +311,37 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `সম্পাদনা: ${title}` : createLabel ?? 'নতুন এন্ট্রি'}
+        title={editing ? `${t('edit')}: ${title}` : createLabel ?? t('newEntry')}
         wide={fields.length > 6}
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>বাতিল</Button>
-            <Button loading={saving} onClick={onSubmit}>{editing ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>{t('cancel')}</Button>
+            <Button loading={saving} onClick={onSubmit}>{editing ? t('updateLabel') : t('saveLabel')}</Button>
           </>
         }
       >
         <form id="crud-form" onSubmit={onSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {fields.map((f) => (
             <div key={f.name} className={f.colSpan === 2 ? 'sm:col-span-2' : ''}>
-              {f.type === 'select' ? (
-                <Field label={f.label} required={f.required} error={errors[f.name]?.message as string}>
+              {f.type === 'multiselect' ? (
+                <Field label={f.label} required={f.required || (f.requiredOnCreate && !editing)} error={errors[f.name]?.message as string}>
+                  <Select multiple {...register(f.name)} className="min-h-[110px]">
+                    {(dynOptions[f.name] ?? f.options)?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </Select>
+                </Field>
+              ) : f.type === 'select' ? (
+                <Field label={f.label} required={f.required || (f.requiredOnCreate && !editing)} error={errors[f.name]?.message as string}>
                   <Select {...register(f.name)}>
-                    <option value="">— নির্বাচন করুন —</option>
+                    <option value="">{t('selectPlaceholder')}</option>
                     {(dynOptions[f.name] ?? f.options)?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </Select>
                 </Field>
               ) : f.type === 'textarea' ? (
-                <Field label={f.label} required={f.required} error={errors[f.name]?.message as string}>
+                <Field label={f.label} required={f.required || (f.requiredOnCreate && !editing)} error={errors[f.name]?.message as string}>
                   <Textarea {...register(f.name)} placeholder={f.placeholder} rows={3} />
                 </Field>
               ) : (
-                <Field label={f.label} required={f.required} error={errors[f.name]?.message as string}>
+                <Field label={f.label} required={f.required || (f.requiredOnCreate && !editing)} error={errors[f.name]?.message as string}>
                   <Input type={f.type ?? 'text'} step={f.type === 'number' ? 'any' : undefined} min={f.min} {...register(f.name)} placeholder={f.placeholder} />
                 </Field>
               )}
@@ -329,9 +357,9 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
         onConfirm={confirmDelete}
         loading={deleting}
         danger
-        title="নিশ্চিত করুন"
-        message="এই এন্ট্রিটি স্থায়ীভাবে মুছে যাবে। আপনি কি নিশ্চিত?"
-        confirmLabel="মুছে ফেলুন"
+        title={t('confirmTitle')}
+        message={t('confirmDeleteMsg')}
+        confirmLabel={t('deleteLabel')}
       />
     </div>
   );

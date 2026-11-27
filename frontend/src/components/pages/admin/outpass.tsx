@@ -48,6 +48,7 @@ export function OutpassPage() {
       columns={columns}
       fields={fields}
       createLabel="নতুন আউটপাস"
+      canEdit={false} canDelete={false}
       rowActions={(row, reload) => (
         <>
           {row.status === 'pending' && (

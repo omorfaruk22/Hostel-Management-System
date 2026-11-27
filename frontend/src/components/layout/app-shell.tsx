@@ -11,7 +11,7 @@ import { ADMIN_NAV } from './nav';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@/components/ui/core';
-import { getLocale, setLocale, t, type Locale } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/locale';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -20,7 +20,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [locale, setLocaleState] = useState<Locale>('bn');
+  const { locale, setLocale } = useLocale();
+  const t = useT();
   const [dark, setDark] = useState(false);
   const [unread, setUnread] = useState(0);
 
@@ -32,7 +33,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [loading, user, isAdmin, router]);
 
   useEffect(() => {
-    setLocaleState(getLocale());
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('hms_theme') : null;
     const isDark = saved ? saved === 'dark' : window.matchMedia?.('(prefers-color-scheme: dark)').matches;
     setDark(!!isDark);
@@ -69,12 +69,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle('dark', next);
     window.localStorage.setItem('hms_theme', next ? 'dark' : 'light');
   };
-  const toggleLocale = () => {
-    const next: Locale = locale === 'bn' ? 'en' : 'bn';
-    setLocale(next);
-    setLocaleState(next);
-    window.location.reload();
-  };
+  const toggleLocale = () => setLocale(locale === 'bn' ? 'en' : 'bn');
   const toggleCollapsed = () => {
     const next = !collapsed;
     setCollapsed(next);
@@ -96,8 +91,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-extrabold leading-tight text-white">হোস্টেল ম্যানেজমেন্ট</p>
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-brand-400">Enterprise Multi-Branch</p>
+            <p className="truncate text-[14px] font-extrabold leading-tight text-white">{t('brandLine')}</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-brand-400">{t('brandTag')}</p>
           </div>
         )}
       </div>
@@ -107,17 +102,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {visibleNav.map((section) => (
           <div key={section.title}>
             {!collapsed && (
-              <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{section.title}</p>
+              <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{locale === 'en' ? section.titleEn : section.title}</p>
             )}
             <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/')) || pathname === item.href;
                 const Icon = item.icon;
+                const itemLabel = locale === 'en' ? item.labelEn : item.label;
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      title={collapsed ? item.label : undefined}
+                      title={collapsed ? itemLabel : undefined}
                       className={cn(
                         'group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150',
                         active
@@ -127,7 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       )}
                     >
                       <Icon size={17} strokeWidth={1.8} className={cn('shrink-0', active ? 'text-brand-400' : 'text-slate-500 group-hover:text-slate-200')} />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && <span className="truncate">{itemLabel}</span>}
                       {!collapsed && active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-400" />}
                     </Link>
                   </li>
@@ -141,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Collapse toggle (desktop) */}
       <div className="hidden md:block border-t border-white/5 p-2">
         <button onClick={toggleCollapsed} className="flex w-full items-center justify-center gap-2 rounded-lg py-2 text-xs text-slate-500 hover:bg-white/5 hover:text-slate-200">
-          {collapsed ? <ChevronsRight size={16} /> : <><ChevronsLeft size={16} /> সাইডবার সংকুচিত করুন</>}
+          {collapsed ? <ChevronsRight size={16} /> : <><ChevronsLeft size={16} /> {t('collapseSidebar')}</>}
         </button>
       </div>
     </div>
@@ -177,7 +173,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="h-9 appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-9 pr-8 text-[13px] font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[220px]"
                 aria-label="শাখা নির্বাচন"
               >
-                {(user.roleSlug === 'owner' || user.roleSlug === 'admin') && <option value="">{t('allBranches', locale)}</option>}
+                {(user.roleSlug === 'owner' || user.roleSlug === 'admin') && <option value="">{t('allBranches')}</option>}
                 {branches.map((b) => <option key={b._id} value={b._id}>{b.name} ({b.code})</option>)}
               </select>
               <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -186,15 +182,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
             {/* Locale toggle */}
-            <button onClick={toggleLocale} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-100" title="ভাষা পরিবর্তন">
+            <button onClick={toggleLocale} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-100" title={t('languageSwitch')}>
               <Globe size={16} />{locale === 'bn' ? 'EN' : 'বাং'}
             </button>
             {/* Theme toggle */}
-            <button onClick={toggleDark} className="h-9 w-9 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-100" aria-label="থিম">
+            <button onClick={toggleDark} className="h-9 w-9 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-100" aria-label="Theme">
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
             {/* Notifications */}
-            <Link href="/notifications" className="relative h-9 w-9 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-100" aria-label="বিজ্ঞপ্তি">
+            <Link href="/notifications" className="relative h-9 w-9 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-100" aria-label="Notifications">
               <Bell size={18} />
               {unread > 0 && <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">{unread > 99 ? '99+' : unread}</span>}
             </Link>
@@ -216,9 +212,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">{user.name}</p>
                       <p className="truncate text-xs text-slate-400">{user.email}</p>
                     </div>
-                    <Link href="/settings/profile" className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60"><UserRound size={15} /> প্রোফাইল</Link>
-                    <Link href="/settings/security" className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60"><KeyRound size={15} /> পাসওয়ার্ড পরিবর্তন</Link>
-                    <button onClick={() => signOut()} className="flex w-full items-center gap-2.5 border-t border-slate-100 dark:border-slate-700 px-4 py-2.5 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"><LogOut size={15} /> {t('logout', locale)}</button>
+                    <Link href="/settings/profile" className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60"><UserRound size={15} /> {t('profile')}</Link>
+                    <Link href="/settings/security" className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60"><KeyRound size={15} /> {t('changePassword')}</Link>
+                    <button onClick={() => signOut()} className="flex w-full items-center gap-2.5 border-t border-slate-100 dark:border-slate-700 px-4 py-2.5 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"><LogOut size={15} /> {t('logout')}</button>
                   </div>
                 </>
               )}

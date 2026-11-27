@@ -33,6 +33,7 @@ export function ComplaintsPage() {
       endpoint="complaints"
       columns={columns}
       fields={fields}
+      canDelete={false}
       searchPlaceholder="শিরোনাম বা বিবরণ…"
       createLabel="নতুন অভিযোগ"
     />

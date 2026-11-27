@@ -14,7 +14,7 @@ export function StudentsPage() {
     { name: 'dateOfBirth', label: 'জন্মতারিখ', type: 'date' },
     { name: 'presentAddress', label: 'বর্তমান ঠিকানা', required: true, colSpan: 2, placeholder: 'বাড়ি/রাস্তা, এলাকা, জেলা' },
     { name: 'permanentAddress', label: 'স্থায়ী ঠিকানা', colSpan: 2 },
-    { name: 'guardian', label: 'অভিভাবক (ID)', placeholder: 'Guardian _id' },
+    { name: 'guardian', label: 'অভিভাবক', type: 'select', optionsFrom: { endpoint: 'guardians', query: 'limit=100', label: (g) => `${g.name} — ${g.phone}` } },
     { name: 'admissionDate', label: 'ভর্তির তারিখ', type: 'date' },
     { name: 'notes', label: 'নোট', type: 'textarea', colSpan: 2 },
   ];
@@ -39,6 +39,7 @@ export function StudentsPage() {
       fields={fields}
       searchPlaceholder="নাম, আইডি, ফোন বা ইমেইল…"
       createLabel="নতুন শিক্ষার্থী"
+      deleteMode="archive"
     />
   );
 }
