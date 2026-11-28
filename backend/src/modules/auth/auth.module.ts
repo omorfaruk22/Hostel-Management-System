@@ -15,6 +15,7 @@ import { baseSchemaOptions } from '../../common/utils/money';
 import { Public, Permissions, CurrentUser } from '../../common/decorators';
 import { UsersService } from '../users/users.module';
 import { AuditService } from '../../common/audit.service';
+import { MailerService } from '../../common/mailer.service';
 
 /* ---------- Schemas ---------- */
 export type RefreshTokenDocument = HydratedDocument<RefreshToken>;
@@ -91,6 +92,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly audit: AuditService,
+    private readonly mailer: MailerService,
   ) {}
 
   private hash(value: string) {
@@ -200,11 +202,13 @@ export class AuthService {
     if (!user) return generic;
     const raw = randomBytes(32).toString('hex');
     await this.resetModel.create({ user: user._id, tokenHash: this.hash(raw), expiresAt: new Date(Date.now() + 60 * 60 * 1000) });
-    // TODO(integration): plug SMTP/SMS provider here when SMTP_HOST is configured.
+    // Send the reset link via SMTP when configured; otherwise keep the dev fallback.
     const isDev = this.config.get('NODE_ENV') !== 'production';
-    if (this.config.get('SMTP_HOST')) {
-      // email integration point — see docs/EMAIL.md
-      console.log(`[mail] password reset link for ${email}: /reset-password?token=${raw}`);
+    const clientUrl = String(this.config.get('CLIENT_URL') ?? 'http://localhost:3000').replace(/\/$/, '');
+    const resetUrl = `${clientUrl}/reset-password?token=${raw}`;
+    const sent = await this.mailer.sendPasswordReset(email, resetUrl);
+    if (!sent && isDev) {
+      console.log(`[mail] password reset link for ${email}: ${resetUrl}`);
     }
     await this.audit.log({ actorId: String(user._id), actorLabel: email, action: 'PASSWORD_RESET_REQUESTED', module: 'auth', ip: meta.ip });
     return isDev ? { ...generic, devResetToken: raw } : generic;

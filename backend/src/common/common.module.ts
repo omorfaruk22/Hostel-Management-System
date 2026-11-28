@@ -6,6 +6,7 @@ import { Counter, CounterSchema } from './counter.schema';
 import { JwtAuthGuard, PermissionsGuard } from './guards';
 import { BranchScopeService } from './branch-scope.service';
 import { CounterService } from './counter.service';
+import { MailerService } from './mailer.service';
 import { UsersModule } from '../modules/users/users.module';
 import { RolesModule } from '../modules/roles/roles.module';
 
@@ -18,7 +19,7 @@ import { RolesModule } from '../modules/roles/roles.module';
     UsersModule,
     RolesModule,
   ],
-  providers: [JwtAuthGuard, PermissionsGuard, BranchScopeService, CounterService],
-  exports: [JwtAuthGuard, PermissionsGuard, BranchScopeService, CounterService, UsersModule, RolesModule, JwtModule],
+  providers: [JwtAuthGuard, PermissionsGuard, BranchScopeService, CounterService, MailerService],
+  exports: [JwtAuthGuard, PermissionsGuard, BranchScopeService, CounterService, MailerService, UsersModule, RolesModule, JwtModule],
 })
 export class CommonModule {}

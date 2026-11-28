@@ -42,6 +42,7 @@ import { NoticesModule } from './modules/notices/notices.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
+import { SchedulerModule } from './modules/scheduler/scheduler.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { PortalModule } from './modules/portal/portal.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
@@ -102,6 +103,7 @@ import { UploadsModule } from './modules/uploads/uploads.module';
     NotificationsModule,
     ReportsModule,
     AuditLogsModule,
+    SchedulerModule,
     DashboardModule,
     PortalModule,
     UploadsModule,
