@@ -22,13 +22,15 @@ interface AuthContextValue {
   isAdmin: boolean;
   signIn: (email: string, password: string) => Promise<AuthUser>;
   signOut: () => Promise<void>;
-  refreshMe: () => Promise<void>;
+  refreshMe: () => Promise<AuthUser>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const ADMIN_ROLES = ['owner', 'admin', 'branch-manager', 'accountant', 'warden', 'receptionist', 'staff'];
 export const isAdminRole = (role?: string) => !!role && ADMIN_ROLES.includes(role);
+// Portal roles lack 'branches.read' — never call /branches/active for them (avoids console 403s).
+const PORTAL_ROLES = new Set(['student', 'guardian', 'staff']);
 
 export function roleHome(role?: string): string {
   if (role === 'student') return '/portal/student';
@@ -61,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshMe = useCallback(async () => {
     const me = await api.me();
     setUser(me);
+    return me;
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('hms_branch') ?? '';
       const role = me.roleSlug;
@@ -73,8 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         if (tokenStore.get()) {
-          await refreshMe();
-          await loadBranches();
+          const me = await refreshMe().catch(() => null);
+          if (!me || !PORTAL_ROLES.has(me.roleSlug)) await loadBranches();
         }
       } catch {
         tokenStore.set(null);
@@ -97,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const forced = role !== 'owner' && role !== 'admin' ? res.user.assignedBranches?.[0] ?? '' : saved;
       setBranchState(forced);
     }
-    await loadBranches();
+    if (!PORTAL_ROLES.has(res.user.roleSlug)) await loadBranches();
     return res.user;
   }, [loadBranches]);
 
