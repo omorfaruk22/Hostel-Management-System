@@ -36,12 +36,15 @@ export function PortalShell({ kind, children }: { kind: 'student' | 'guardian' |
     document.documentElement.classList.toggle('dark', !!isDark);
   }, [pathname]);
 
+  // Hooks must run unconditionally — never call them after an early return,
+  // otherwise the hook count changes across renders (e.g. on logout) and React
+  // throws "Rendered fewer hooks than expected".
+  const { locale, setLocale } = useLocale();
+  const t = useT();
+
   if (loading || !user || user.roleSlug !== kind) {
     return <div className="flex h-screen items-center justify-center bg-[#f4f7f6] dark:bg-[#0c1414]"><Spinner className="h-8 w-8" /></div>;
   }
-
-  const { locale, setLocale } = useLocale();
-  const t = useT();
   const items = PORTAL_NAV[kind];
   const brandTitle = t(kind === 'student' ? 'studentPortal' : kind === 'guardian' ? 'guardianPortal' : 'staffPortal');
   const brandSubtitle = t(kind === 'student' ? 'studentDashboard' : kind === 'guardian' ? 'guardianDashboard' : 'staffDashboard');
