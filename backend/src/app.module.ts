@@ -46,7 +46,6 @@ import { SchedulerModule } from './modules/scheduler/scheduler.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { PortalModule } from './modules/portal/portal.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
-import { RestoreModule } from './modules/restore/restore.module';
 
 @Module({
   imports: [
@@ -108,7 +107,6 @@ import { RestoreModule } from './modules/restore/restore.module';
     DashboardModule,
     PortalModule,
     UploadsModule,
-    RestoreModule,
   ],
   controllers: [AppController],
   providers: [
