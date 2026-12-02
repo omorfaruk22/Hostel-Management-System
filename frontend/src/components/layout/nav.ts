@@ -83,7 +83,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: 'স্টাফ', titleEn: 'Staff',
     items: [
-      { href: '/portal/staff', label: 'স্টাফ', labelEn: 'Staff', icon: HardHat, roles: MGMT },
+      { href: '/staff', label: 'স্টাফ', labelEn: 'Staff', icon: HardHat, roles: MGMT },
       { href: '/payroll', label: 'বেতন', labelEn: 'Payroll', labelKey: 'payroll', icon: BadgeDollarSign, roles: FINANCE },
     ],
   },
