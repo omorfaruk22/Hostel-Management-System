@@ -1,6 +1,6 @@
-import { Module, Controller, Get, Param, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { MongooseModule, InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Module, Controller, Get, Param, Post, Body, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { MongooseModule, InjectModel, InjectConnection } from '@nestjs/mongoose';
+import { Model, Types, Connection } from 'mongoose';
 import { CurrentUser } from '../../common/decorators';
 import { BranchScopeService } from '../../common/branch-scope.service';
 import { Student, StudentSchema } from '../students/students.module';
@@ -14,6 +14,10 @@ import { Outpass, OutpassSchema } from '../outpass/outpass.module';
 import { Complaint, ComplaintSchema } from '../complaints/complaints.module';
 import { Notice, NoticeSchema } from '../notices/notices.module';
 import { Allocation, AllocationSchema } from '../allocations/allocation.schema';
+import { invoiceStatus } from '../invoices/invoices.module';
+import { toPaisa, fromPaisa } from '../../common/utils/money';
+import { CounterService } from '../../common/counter.service';
+import { AuditService } from '../../common/audit.service';
 
 const toFloat = (v: any) => (v === null || v === undefined ? 0 : Number(v.toString()));
 
@@ -31,6 +35,9 @@ export class PortalService {
     @InjectModel(Notice.name) private readonly notices: Model<Notice>,
     @InjectModel(Allocation.name) private readonly allocations: Model<Allocation>,
     private readonly scope: BranchScopeService,
+    @InjectConnection() private readonly connection: Connection,
+    private readonly counters: CounterService,
+    private readonly audit: AuditService,
   ) {}
 
   private async studentFor(user: any) {
@@ -103,6 +110,74 @@ export class PortalService {
     return this.studentFor(user).then((s: any) =>
       this.payments.find({ student: s._id }).sort({ paidAt: -1 }).limit(50).lean(),
     );
+  }
+
+  /**
+   * Student submits a payment against one of THEIR OWN unpaid/partial invoices.
+   * Always created as status='pending' — the office verifies it (and only then
+   * does income hit the ledger). Mirrors the admin record-payment flow but
+   * scoped strictly to the caller's linked student.
+   */
+  async studentPay(user: any, dto: { invoiceId?: string; amount?: number; method?: string; transactionId?: string; notes?: string; idempotencyKey?: string }) {
+    const student: any = await this.studentFor(user);
+    if (dto?.idempotencyKey) {
+      const existing = await this.payments.findOne({ idempotencyKey: dto.idempotencyKey }).lean();
+      if (existing) return { payment: existing, idempotentReplay: true };
+    }
+    const invoiceId = String(dto?.invoiceId ?? '').trim();
+    if (!Types.ObjectId.isValid(invoiceId)) throw new BadRequestException('সঠিক invoice বেছে নিন');
+    const invoice = await this.invoices.findById(invoiceId);
+    if (!invoice) throw new NotFoundException('Invoice পাওয়া যায়নি');
+    if (String(invoice.student) !== String(student._id)) throw new ForbiddenException('এই invoice আপনার নয়');
+    if (invoice.status === 'void') throw new BadRequestException('Void invoice পরিশোধ করা যাবে না');
+    if (invoice.status === 'paid') throw new BadRequestException('এই invoice ইতিমধ্যে পরিশোধিত');
+    const method = String(dto?.method ?? '').toLowerCase();
+    if (!['cash', 'bank', 'bkash', 'nagad', 'rocket', 'card', 'online', 'other'].includes(method)) {
+      throw new BadRequestException('সঠিক payment method বেছে নিন');
+    }
+    const rawAmount = Number(dto?.amount);
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0) throw new BadRequestException('Amount শূন্যের বেশি হতে হবে');
+    const amountPaisa = toPaisa(rawAmount);
+    const duePaisa = toPaisa(invoice.dueAmount as any);
+    if (amountPaisa > duePaisa) throw new BadRequestException(`এই invoice-এ বাকি আছে মাত্র ${fromPaisa(duePaisa)}`);
+    const branchCode = (student.branch && student.branch.code) || 'HO';
+    const seq = await this.counters.next('pay');
+    const paymentNo = `PAY-${branchCode}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(seq).padStart(4, '0')}`;
+    const session = await this.connection.startSession();
+    let created: any;
+    try {
+      await session.withTransaction(async () => {
+        const fresh = await this.invoices.findOne({ _id: invoice._id, status: { $in: ['unpaid', 'partial'] } }).session(session);
+        if (!fresh) throw new BadRequestException('এই invoice আর পরিশোধযোগ্য নেই');
+        const freshDue = toPaisa(fresh.dueAmount as any);
+        if (amountPaisa > freshDue) throw new BadRequestException(`এই মুহূর্তে বাকি আছে ${fromPaisa(freshDue)} — আবার চেষ্টা করুন`);
+        const paidPaisa = toPaisa(fresh.paidAmount as any) + amountPaisa;
+        const totalPaisa = toPaisa(fresh.total as any);
+        fresh.paidAmount = fromPaisa(paidPaisa) as any;
+        fresh.dueAmount = fromPaisa(Math.max(0, totalPaisa - paidPaisa)) as any;
+        fresh.status = invoiceStatus(totalPaisa, paidPaisa);
+        await fresh.save({ session });
+        const [payment] = await this.payments.create([{
+          paymentNo,
+          branch: fresh.branch,
+          invoice: fresh._id,
+          student: student._id,
+          amount: fromPaisa(amountPaisa),
+          method,
+          transactionId: dto?.transactionId ? String(dto.transactionId).trim().slice(0, 64) : undefined,
+          paidAt: new Date(),
+          receivedBy: user?.id ? new Types.ObjectId(user.id) : undefined,
+          status: 'pending', // portal submissions are ALWAYS verified by the office
+          idempotencyKey: dto?.idempotencyKey ? String(dto.idempotencyKey).slice(0, 128) : undefined,
+          notes: dto?.notes ? String(dto.notes).slice(0, 500) : 'Student portal submission',
+        }], { session });
+        created = payment;
+      });
+    } finally {
+      await session.endSession();
+    }
+    await this.audit.log({ actorId: user?.id, actorLabel: user?.email ?? 'student-portal', action: 'PORTAL_PAYMENT_SUBMITTED', module: 'payments', targetId: String(created._id), branch: String(invoice.branch), after: { paymentNo, amount: dto?.amount, method, status: 'pending' } });
+    return { payment: created.toJSON(), idempotentReplay: false };
   }
 
   studentAttendance(user: any) {
@@ -198,6 +273,7 @@ export class PortalController {
   @Get('student/payments') studentPayments(@CurrentUser() user: any) { return this.service.studentPayments(user); }
   @Get('student/attendance') studentAttendance(@CurrentUser() user: any) { return this.service.studentAttendance(user); }
   @Get('student/allocations') studentAllocations(@CurrentUser() user: any) { return this.service.studentMyAllocations(user); }
+  @Post('student/pay') studentPay(@CurrentUser() user: any, @Body() body: any) { return this.service.studentPay(user, body ?? {}); }
 
   /* Guardian */
   @Get('guardian/overview') guardianOverview(@CurrentUser() user: any) { return this.service.guardianOverview(user); }

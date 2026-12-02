@@ -146,7 +146,7 @@ export function PaymentsPage() {
           <Field label="Amount (৳)" required><Input type="number" min={0.01} step="any" value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} /></Field>
           <Field label="Method" required>
             <Select value={form.method} onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}>
-              {[['cash', 'Cash'], ['bank', 'Bank transfer'], ['bkash', 'bKash'], ['nagad', 'Cash'], ['other', 'Other']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {[['cash', 'Cash'], ['bank', 'Bank transfer'], ['bkash', 'bKash'], ['nagad', 'Nagad'], ['rocket', 'Rocket'], ['card', 'Card'], ['online', 'Online'], ['other', 'Other']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>
           </Field>
           <Field label="Transaction ID" hint="For MFS/bank payments"><Input value={form.transactionId} onChange={(e) => setForm((f) => ({ ...f, transactionId: e.target.value }))} placeholder="e.g. 9N7AXXXXXX" /></Field>

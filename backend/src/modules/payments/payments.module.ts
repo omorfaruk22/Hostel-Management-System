@@ -34,7 +34,7 @@ export class Payment {
   @Prop(moneyPath({ required: true }))
   amount: number;
 
-  @Prop({ required: true, enum: ['cash', 'bank', 'bkash', 'nagad', 'other'], index: true })
+  @Prop({ required: true, enum: ['cash', 'bank', 'bkash', 'nagad', 'rocket', 'card', 'online', 'other'], index: true })
   method: string;
 
   @Prop({ trim: true })

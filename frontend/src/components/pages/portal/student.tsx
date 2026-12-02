@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { BedDouble, FileText, BadgeDollarSign, CalendarCheck2, CalendarClock, Megaphone, BellRing, UserRound, Send } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { BedDouble, FileText, BadgeDollarSign, CalendarCheck2, CalendarClock, Megaphone, BellRing, UserRound, Send, Wallet } from 'lucide-react';
 import { api, ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/ui/toast';
-import { Card, Badge, Button, Field, Input, Select, Textarea, LoadingBlock } from '@/components/ui/core';
+import { Card, Badge, Button, Field, Input, Select, Textarea, LoadingBlock, statusTone } from '@/components/ui/core';
 import { formatBDT, formatDate, cn } from '@/lib/utils';
 import { usePortalResource, Panel, InvoiceTable, PaymentList, NoticeList } from './shared';
+import { Modal } from '@/components/ui/modal';
 
 export function StudentOverviewPage() {
   const { data, loading } = usePortalResource<any>('/portal/student/overview');
@@ -44,15 +45,112 @@ export function StudentOverviewPage() {
 }
 
 export function StudentInvoicesPage() {
-  const { data, loading } = usePortalResource<any>('/portal/student/invoices');
+  const toast = useToast();
+  const { data, loading, reload } = usePortalResource<any>('/portal/student/invoices');
+  const [payTarget, setPayTarget] = useState<any | null>(null);
+  const [idemKey, setIdemKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ amount: '', method: 'bkash', transactionId: '' });
+  const rows: any[] = Array.isArray(data) ? data : data?.items ?? [];
+  const payable = rows.filter((r: any) => ['unpaid', 'partial'].includes(r.status));
+
+  const openPay = (inv: any) => {
+    setPayTarget(inv);
+    setForm({ amount: String(inv.dueAmount ?? inv.total ?? ''), method: 'bkash', transactionId: '' });
+    setIdemKey(`portal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  };
+  const submitPay = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!payTarget) return;
+    const amount = Number(form.amount);
+    if (!Number.isFinite(amount) || amount <= 0) { toast('error', 'Enter a valid amount'); return; }
+    setBusy(true);
+    try {
+      await api.post('/portal/student/pay', { invoiceId: payTarget._id, amount, method: form.method, transactionId: form.transactionId || undefined, idempotencyKey: idemKey });
+      toast('success', 'Payment submitted — the hostel office will verify it shortly');
+      setPayTarget(null);
+      reload();
+    } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'Payment failed'); } finally { setBusy(false); }
+  };
+
   if (loading) return <LoadingBlock />;
-  return <Panel title="My Invoices"><InvoiceTable rows={Array.isArray(data) ? data : data?.items} /></Panel>;
+  return (
+    <>
+      <Panel title="My Invoices" action={<span className="text-[11px] font-semibold text-slate-400">{payable.length} due</span>}>
+        {rows.length === 0 ? (
+          <div className="py-8 text-center">
+            <FileText size={36} className="mx-auto text-slate-300" strokeWidth={1.4} />
+            <p className="mt-2 text-sm font-semibold text-slate-500">No invoices yet</p>
+            <p className="mt-1 text-[12px] text-slate-400">Monthly invoices are generated on the 1st of each month. Check back then or contact the hostel office.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400">
+                  <th className="px-3 py-2">Invoice</th><th className="px-3 py-2">Month</th><th className="px-3 py-2">Total</th><th className="px-3 py-2">Due</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+                {rows.map((inv: any) => ['unpaid', 'partial'].includes(inv.status) ? (
+                  <tr key={inv._id}>
+                    <td className="px-3 py-2.5 font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{inv.invoiceNo}</td>
+                    <td className="px-3 py-2.5">{inv.period ?? '—'}</td>
+                    <td className="px-3 py-2.5 tabular-nums">{formatBDT(inv.total)}</td>
+                    <td className="px-3 py-2.5 tabular-nums text-rose-600 dark:text-rose-400 font-semibold">{formatBDT(inv.dueAmount)}</td>
+                    <td className="px-3 py-2.5"><Badge tone={statusTone(inv.status)}>{inv.status}</Badge></td>
+                    <td className="px-3 py-2.5 text-right"><Button size="sm" className="h-8 gap-1.5" onClick={() => openPay(inv)}><Wallet size={14} /> Pay</Button></td>
+                  </tr>
+                ) : (
+                  <tr key={inv._id}>
+                    <td className="px-3 py-2.5 font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{inv.invoiceNo}</td>
+                    <td className="px-3 py-2.5">{inv.period ?? '—'}</td>
+                    <td className="px-3 py-2.5 tabular-nums">{formatBDT(inv.total)}</td>
+                    <td className="px-3 py-2.5 tabular-nums text-rose-600 dark:text-rose-400 font-semibold">{formatBDT(inv.dueAmount)}</td>
+                    <td className="px-3 py-2.5"><Badge tone={statusTone(inv.status)}>{inv.status}</Badge></td>
+                    <td className="px-3 py-2.5 text-right text-[11px] text-slate-400">—</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      <Modal open={!!payTarget} onClose={() => setPayTarget(null)} title={payTarget ? `Pay ${payTarget.invoiceNo}` : 'Pay invoice'}
+        footer={<><Button variant="outline" onClick={() => setPayTarget(null)}>Cancel</Button><Button loading={busy} onClick={() => submitPay()}>Submit payment</Button></>}>
+        {payTarget && (
+          <div className="grid grid-cols-1 gap-4">
+            <p className="text-[13px] text-slate-500">Outstanding due: <strong>{formatBDT(payTarget.dueAmount)}</strong> — payment goes to the office for verification; it is not auto-confirmed.</p>
+            <Field label="Amount (৳)" required><Input type="number" min={1} step="any" max={Number(payTarget.dueAmount)} value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} /></Field>
+            <Field label="Method" required>
+              <Select value={form.method} onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}>
+                {[['bkash', 'bKash'], ['nagad', 'Nagad'], ['rocket', 'Rocket'], ['bank', 'Bank transfer'], ['card', 'Card'], ['online', 'Online'], ['cash', 'Cash (at office)'], ['other', 'Other']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </Select>
+            </Field>
+            <Field label="Transaction ID" hint="Required for bKash/Nagad/Rocket"><Input value={form.transactionId} onChange={(e) => setForm((f) => ({ ...f, transactionId: e.target.value }))} placeholder="e.g. 9N7AXXXXXX" /></Field>
+          </div>
+        )}
+      </Modal>
+    </>
+  );
 }
 
 export function StudentPaymentsPage() {
   const { data, loading } = usePortalResource<any>('/portal/student/payments');
   if (loading) return <LoadingBlock />;
-  return <Panel title="My Payments"><PaymentList rows={Array.isArray(data) ? data : data?.items} /></Panel>;
+  const rows: any[] = Array.isArray(data) ? data : data?.items ?? [];
+  return (
+    <Panel title="My Payments" action={<a href="/portal/student/invoices" className="text-[11px] font-bold text-brand-600 hover:underline">Pay dues →</a>}>
+      {rows.length === 0 ? (
+        <div className="py-8 text-center">
+          <BadgeDollarSign size={36} className="mx-auto text-slate-300" strokeWidth={1.4} />
+          <p className="mt-2 text-sm font-semibold text-slate-500">No payments yet</p>
+          <p className="mt-1 text-[12px] text-slate-400">Once you pay an invoice from the <a className="font-semibold text-brand-600 hover:underline" href="/portal/student/invoices">Invoices page</a>, it will appear here after office verification.</p>
+        </div>
+      ) : <PaymentList rows={rows} />}
+    </Panel>
+  );
 }
 
 export function StudentAttendancePage() {
