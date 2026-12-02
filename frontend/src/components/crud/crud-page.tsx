@@ -154,7 +154,7 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
     for (const f of fields) {
       const isReq = f.required || (f.requiredOnCreate && !isEditing);
       if (f.type === 'number') {
-        shape[f.name] = isReq ? z.coerce.number({ invalid_type_error: 'Enter a number' }).min(f.min ?? 0, 'Cannot be negative') : z.coerce.number().optional().or(z.literal(''));
+        shape[f.name] = isReq ? z.coerce.number({ error: 'Enter a number' }).min(f.min ?? 0, 'Cannot be negative') : z.coerce.number().optional().or(z.literal(''));
       } else if (f.type === 'email') {
         shape[f.name] = isReq ? z.string().min(1, 'Required').email('Enter a valid email') : z.union([z.literal(''), z.string().email('Enter a valid email')]).optional();
       } else if (f.type === 'multiselect') {

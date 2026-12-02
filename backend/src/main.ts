@@ -48,15 +48,20 @@ async function bootstrap() {
 
   app.enableShutdownHooks();
 
-  // OpenAPI docs at /api/docs
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Hostel Management API')
-    .setDescription('Multi-branch Hostel Management System — REST API (v1). Authenticate with POST /api/v1/auth/login then use Bearer accessToken.')
-    .setVersion('1.0.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document, { swaggerOptions: { persistAuthorization: true } });
+  // OpenAPI docs at /api/docs — development only (or SWAGGER_ENABLED=true);
+  // the schema should not be publicly exposed in production.
+  const swaggerEnabled = String(process.env.SWAGGER_ENABLED ?? (config.get('NODE_ENV') === 'production' ? 'false' : 'true')).toLowerCase() === 'true';
+  if (swaggerEnabled) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Hostel Management API')
+      .setDescription('Multi-branch Hostel Management System — REST API (v1). Authenticate with POST /api/v1/auth/login then use Bearer accessToken.')
+      .setVersion('1.0.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document, { swaggerOptions: { persistAuthorization: true } });
+    new Logger('Bootstrap').log('📚 Swagger docs enabled at /api/docs');
+  }
 
   const port = Number(config.get('PORT') || 4000);
   await app.listen(port, '0.0.0.0');
