@@ -96,7 +96,10 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
 
   const reload = useCallback(() => setRefreshTick((n) => n + 1), []);
 
-  const dynamicFields = useMemo(() => fields.filter((f) => f.optionsFrom), [fields]);
+  // fields/optionsFrom are inline literals recreated every render — key the memo on their
+  // content so the options-loading effect below doesn't re-fire (and re-fetch) every render.
+  const fieldsKey = JSON.stringify(fields.map((f) => f.optionsFrom ? [f.name, f.optionsFrom.endpoint, f.optionsFrom.query ?? ''] : f.name));
+  const dynamicFields = useMemo(() => fields.filter((f) => f.optionsFrom), [fieldsKey]);
   useEffect(() => {
     if (dynamicFields.length === 0) return;
     let cancelled = false;
