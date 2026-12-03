@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BedDouble, BadgeDollarSign, UtensilsCrossed, CalendarClock, CheckCircle2, Megaphone, Phone, ArrowRight } from 'lucide-react';
+import { BedDouble, BadgeDollarSign, UtensilsCrossed, CalendarClock, CheckCircle2, Megaphone, Phone, ArrowRight, Building2, MapPin } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card, Badge } from '@/components/ui/core';
 const bdt = (n: number) => `৳${Math.round(Number(n || 0)).toLocaleString('en-IN')}`;
@@ -15,7 +15,14 @@ export interface CostGuideData {
   monthlyFrom: number | null;
   dueDay: number;
   graceDays: number;
-  branches: Array<{ _id: string; name: string; city?: string }>;
+  branches: Array<{
+    _id: string; name: string; code?: string; type?: string; city?: string; district?: string;
+    monthly: Array<{ name: string; category: string; amount: number; branchName: string | null; dueDay: number | null; graceDays: number | null }>;
+    oneTime: Array<{ name: string; category: string; amount: number; branchName: string | null }>;
+    monthlyFrom: number | null;
+    roomRent: { min: number; max: number } | null;
+    priced: boolean;
+  }>;
   unpricedBranches?: Array<{ _id: string; name: string; code?: string; city?: string; type?: string }>;
 }
 
@@ -204,6 +211,40 @@ export function CostGuideSection() {
               <p className="mt-1.5 text-[10px] text-slate-400">Actual invoice may differ per student (seat type, meal count, late fee). Due day {data.dueDay}.</p>
             </div>
             <p className="mt-4 text-[10px] leading-snug text-slate-400">Rates set by the hostel office per branch and can change with notice. This is transparency info, not a legal quote. Person-specific dues appear only in the student/guardian portal after login.</p>
+          </div>
+        </div>
+
+        {/* Per-branch detail cards */}
+        <div className="mt-10">
+          <p className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-[0.15em] text-brand-800"><Building2 size={15} /> প্রতিটা branch-এর খরচের হিসাব</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {data.branches.map((b) => (
+              <div key={b._id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-popover">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-extrabold leading-snug text-slate-800">{b.name}</p>
+                    <p className="mt-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><MapPin size={11} />{[b.city, b.code, b.type === 'boys' ? 'Boys' : b.type === 'girls' ? 'Girls' : 'Mixed'].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  {b.priced
+                    ? <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-emerald-800">Rate published</span>
+                    : <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-amber-800">Contact office</span>}
+                </div>
+                <ul className="mt-3 flex-1 space-y-1.5 text-[12px]">
+                  {b.priced
+                    ? b.monthly.map((f, i) => (
+                        <li key={i} className="flex items-center justify-between gap-2"><span className="text-slate-600">{f.name}</span><span className="tabular-nums font-bold text-slate-800">{bdt(f.amount)}<span className="text-[9px] text-slate-400">/mo</span></span></li>
+                      ))
+                    : <li className="leading-snug text-slate-500">মাসিক ফি প্রকাশিত নেই — <a href="/contact" className="font-bold text-brand-700 hover:underline">অফিস থেকে জানুন</a></li>}
+                  {b.roomRent && <li className="flex items-center justify-between gap-2"><span className="text-slate-600">Room rent range</span><span className="tabular-nums font-bold text-slate-800">{bdt(b.roomRent.min)}–{bdt(b.roomRent.max)}</span></li>}
+                  {(b.oneTime ?? []).length > 0
+                    ? b.oneTime.map((f, i) => (
+                        <li key={`ot-${i}`} className="flex items-center justify-between gap-2"><span className="text-slate-600">{categoryLabel[f.category] ?? f.name} <span className="text-[9px] text-slate-400">(one-time)</span></span><span className="tabular-nums font-bold text-slate-800">{bdt(f.amount)}</span></li>
+                      ))
+                    : <li className="flex items-center justify-between gap-2"><span className="text-slate-600">Admission / Deposit</span><span className="font-semibold text-amber-800">Contact office</span></li>}
+                </ul>
+                <p className="mt-3 border-t border-slate-100 pt-2 text-[10px] text-slate-400">{b.priced ? `মাসিক বিলঃ ${b.monthly[0]?.dueDay ?? 10} তারিখ${b.monthly[0]?.graceDays ? ` · grace ${b.monthly[0].graceDays} দিন` : ''}` : 'Rate: ব্রাঞ্চ অনুযায়ী, অফিসে কল করলে জানাবে'}</p>
+              </div>
+            ))}
           </div>
         </div>
       </div>

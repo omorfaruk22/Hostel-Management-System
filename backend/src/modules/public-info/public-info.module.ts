@@ -25,17 +25,34 @@ export class PublicInfoController {
   @Public()
   @Get('cost-guide')
   async costGuide() {
-    const [branchDocs, monthlyFees, oneTimeFees, activeMealPlans, rentAgg] = await Promise.all([
+    const [branchDocs, monthlyFees, oneTimeFees, activeMealPlans, rentByBranch] = await Promise.all([
       this.branches.find({ status: 'active' }).select('name code type city district').sort({ name: 1 }).lean(),
       this.fees.find({ status: 'active', frequency: 'monthly' }).populate('branch', 'name code').sort({ amount: 1 }).lean(),
       this.fees.find({ status: 'active', frequency: 'one_time' }).populate('branch', 'name code').sort({ amount: 1 }).lean(),
       this.mealPlans.find({ status: 'active' }).populate('branch', 'name code').sort({ price: 1 }).lean(),
       this.rooms.aggregate([
         { $match: { status: { $ne: 'inactive' }, monthlyRent: { $gt: 0 } } },
-        { $group: { _id: null, min: { $min: '$monthlyRent' }, max: { $max: '$monthlyRent' } } },
+        { $group: { _id: '$branch', min: { $min: '$monthlyRent' }, max: { $max: '$monthlyRent' }, rooms: { $sum: 1 } } },
       ]),
     ]);
 
+    const branchRef = (ref: any) => (ref && typeof ref === 'object' ? ref.name ?? null : null);
+    const branchIdOf = (ref: any) => (ref && typeof ref === 'object' && ref._id ? String(ref._id) : null);
+    const feeItem = (f: any) => ({
+      name: f.name,
+      category: f.category,
+      amount: num(f.amount),
+      description: f.description ?? '',
+      branchName: branchRef(f.branch),
+      branchId: branchIdOf(f.branch),
+      dueDay: f.dueDay ?? null,
+      graceDays: f.graceDays ?? null,
+      recurring: !!f.recurring,
+    });
+
+    const rentMap = new Map<string, { min: number; max: number }>((rentByBranch ?? []).map((r: any) => [String(r._id), { min: Math.round(num(r.min)), max: Math.round(num(r.max)) }]));
+    const rentValues = [...rentMap.values()];
+    const roomRent = rentValues.length ? { min: Math.min(...rentValues.map((r) => r.min)), max: Math.max(...rentValues.map((r) => r.max)) } : null;
     // Which branches have no monthly fee configured? (a global fee with no branch prices every branch)
     const monthlyBranches = await this.fees.find({ status: 'active', frequency: 'monthly' }).select('branch').lean();
     const globalMonthly = monthlyBranches.some((f: any) => !f.branch);
@@ -44,19 +61,35 @@ export class PublicInfoController {
       ? []
       : branchDocs.filter((b: any) => !pricedIds.has(String(b._id))).map((b: any) => ({ _id: b._id, name: b.name, code: b.code, type: b.type, city: b.city }));
 
-    const branchRef = (ref: any) => (ref && typeof ref === 'object' ? ref.name ?? null : null);
-    const feeItem = (f: any) => ({
-      name: f.name,
-      category: f.category,
-      amount: num(f.amount),
-      description: f.description ?? '',
-      branchName: branchRef(f.branch),
-      dueDay: f.dueDay ?? null,
-      graceDays: f.graceDays ?? null,
-      recurring: !!f.recurring,
+    // Per-branch detail cards (global fees apply to every branch)
+    const globalMonthlyFees = monthlyFees.filter((f: any) => !f.branch);
+    const globalOneTimeFees = oneTimeFees.filter((f: any) => !f.branch);
+    const monthlyByBranch = new Map<string, any[]>();
+    for (const f of monthlyFees) { const id = branchIdOf(f.branch); if (id) { const arr = monthlyByBranch.get(id) ?? []; arr.push(f); monthlyByBranch.set(id, arr); } }
+    const oneTimeByBranch = new Map<string, any[]>();
+    for (const f of oneTimeFees) { const id = branchIdOf(f.branch); if (id) { const arr = oneTimeByBranch.get(id) ?? []; arr.push(f); oneTimeByBranch.set(id, arr); } }
+
+    const branchesEnriched = branchDocs.map((b: any) => {
+      const id = String(b._id);
+      const mFees = globalMonthly ? globalMonthlyFees : (monthlyByBranch.get(id) ?? []);
+      const oFees = [...(oneTimeByBranch.get(id) ?? []), ...globalOneTimeFees];
+      const priced = mFees.length > 0;
+      return {
+        _id: b._id,
+        name: b.name,
+        code: b.code,
+        type: b.type,
+        city: b.city,
+        district: b.district,
+        monthly: mFees.map(feeItem),
+        oneTime: oFees.map(feeItem),
+        monthlyFrom: priced ? Math.min(...mFees.map((f: any) => num(f.amount))) : null,
+        roomRent: rentMap.get(id) ?? null,
+        priced,
+      };
     });
 
-    const roomRent = rentAgg?.[0] ? { min: Math.round(rentAgg[0].min), max: Math.round(rentAgg[0].max) } : null;
+
     const monthly = monthlyFees.map(feeItem);
     const oneTime = oneTimeFees.map(feeItem);
     const mealPlans = activeMealPlans.map((m: any) => ({
@@ -76,7 +109,7 @@ export class PublicInfoController {
     return {
       currency: 'BDT',
       generatedAt: new Date().toISOString(),
-      branches: branchDocs,
+      branches: branchesEnriched,
       monthly,
       oneTime,
       mealPlans,
