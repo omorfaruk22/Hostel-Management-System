@@ -36,6 +36,14 @@ export class PublicInfoController {
       ]),
     ]);
 
+    // Which branches have no monthly fee configured? (a global fee with no branch prices every branch)
+    const monthlyBranches = await this.fees.find({ status: 'active', frequency: 'monthly' }).select('branch').lean();
+    const globalMonthly = monthlyBranches.some((f: any) => !f.branch);
+    const pricedIds = new Set(monthlyBranches.filter((f: any) => f.branch).map((f: any) => String(f.branch)));
+    const unpricedBranches = globalMonthly
+      ? []
+      : branchDocs.filter((b: any) => !pricedIds.has(String(b._id))).map((b: any) => ({ _id: b._id, name: b.name, code: b.code, type: b.type, city: b.city }));
+
     const branchRef = (ref: any) => (ref && typeof ref === 'object' ? ref.name ?? null : null);
     const feeItem = (f: any) => ({
       name: f.name,
@@ -77,6 +85,7 @@ export class PublicInfoController {
       graceDays: monthly.find((f) => f.graceDays != null)?.graceDays ?? 5,
       monthlyFrom,
       includesNote: monthly.length ? 'Monthly fee shown includes meals & rent where noted' : '',
+      unpricedBranches,
     };
   }
 }

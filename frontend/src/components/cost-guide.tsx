@@ -16,6 +16,7 @@ export interface CostGuideData {
   dueDay: number;
   graceDays: number;
   branches: Array<{ _id: string; name: string; city?: string }>;
+  unpricedBranches?: Array<{ _id: string; name: string; code?: string; city?: string; type?: string }>;
 }
 
 function useCostGuide() {
@@ -63,6 +64,12 @@ export function CostGuidePanel() {
           </li>
         ))}
         {data.monthly.length === 0 && <li className="px-3 py-3 text-slate-400">Monthly fee not configured yet — contact the office.</li>}
+        {(data.unpricedBranches ?? []).map((b) => (
+          <li key={b._id} className="flex items-center justify-between gap-3 bg-amber-50/60 px-3 py-2">
+            <span className="flex items-center gap-2"><BadgeDollarSign size={13} className="text-amber-500" /><span className="font-semibold text-slate-600 dark:text-slate-300">{b.name}</span></span>
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">Contact office</span>
+          </li>
+        ))}
         {data.roomRent && (
           <li className="flex items-center justify-between gap-3 px-3 py-2">
             <span className="flex items-center gap-2"><BedDouble size={13} className="text-brand-500" /><span className="font-semibold text-slate-700 dark:text-slate-200">Bed / room rent range</span></span>
@@ -147,6 +154,9 @@ export function CostGuideSection() {
             <ul className="mt-5 space-y-2.5 text-[13px]">
               {data.monthly.map((f, i) => (
                 <li key={i} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-emerald-500" />{f.name}{f.branchName ? <span className="text-[10px] font-semibold text-slate-400">({f.branchName})</span> : null}</span><span className="tabular-nums font-extrabold text-slate-800">{bdt(f.amount)}</span></li>
+              ))}
+              {(data.unpricedBranches ?? []).map((b) => (
+                <li key={b._id} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-amber-400" />{b.name}</span><span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">Contact office</span></li>
               ))}
               {data.roomRent && <li className="flex items-center gap-2 text-slate-600"><CheckCircle2 size={15} className="text-emerald-500" />Room rent range {bdt(data.roomRent.min)}–{bdt(data.roomRent.max)} রুম ক্যাটাগরি অনুযায়ী</li>}
             </ul>
