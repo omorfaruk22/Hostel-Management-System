@@ -280,20 +280,20 @@ export function CrudPage<T extends Record<string, any>>(props: CrudPageProps<T>)
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  {columns.map((c) => <th key={c.key} className={cn('px-4 py-2.5 font-semibold', c.className)}>{c.header}</th>)}
-                  {(!readOnly || rowActions || canEdit === false || canDelete === false) && <th className="px-4 py-2.5 font-semibold text-right">{t('actions')}</th>}
+                  {columns.map((c) => <th key={c.key} className={cn('px-3 py-2.5 sm:px-4 font-semibold whitespace-nowrap', c.className)}>{c.header}</th>)}
+                  {(!readOnly || rowActions || canEdit === false || canDelete === false) && <th className="px-3 py-2.5 sm:px-4 font-semibold text-right whitespace-nowrap">{t('actions')}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                 {items.map((row) => (
                   <tr key={String(row[idKey])} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
                     {columns.map((c) => (
-                      <td key={c.key} className={cn('px-4 py-3 align-middle text-slate-700 dark:text-slate-200', c.className)}>
+                      <td key={c.key} className={cn('px-3 py-3 sm:px-4 align-middle text-[13px] sm:text-sm text-slate-700 dark:text-slate-200', c.className)}>
                         {c.render ? c.render(row) : String(row[c.key] ?? '—')}
                       </td>
                     ))}
                     {(rowActions || !readOnly) && (
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <td className="px-3 py-3 sm:px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           {rowActions?.(row, reload)}
                           {!readOnly && canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-brand-600" onClick={() => openEdit(row)} aria-label={t('edit')}><Pencil size={15} /></Button>}

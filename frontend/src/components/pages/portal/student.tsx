@@ -88,26 +88,26 @@ export function StudentInvoicesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400">
-                  <th className="px-3 py-2">Invoice</th><th className="px-3 py-2">Month</th><th className="px-3 py-2">Total</th><th className="px-3 py-2">Due</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Action</th>
+                  <th className="px-3 py-2 whitespace-nowrap">Invoice</th><th className="hidden md:table-cell px-3 py-2 whitespace-nowrap">Month</th><th className="px-3 py-2 whitespace-nowrap">Total</th><th className="px-3 py-2 whitespace-nowrap">Due</th><th className="hidden sm:table-cell px-3 py-2 whitespace-nowrap">Status</th><th className="px-3 py-2 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                 {rows.map((inv: any) => ['unpaid', 'partial'].includes(inv.status) ? (
                   <tr key={inv._id}>
-                    <td className="px-3 py-2.5 font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{inv.invoiceNo}</td>
-                    <td className="px-3 py-2.5">{inv.period ?? '—'}</td>
+                    <td className="px-3 py-2.5 font-mono text-[11px] sm:text-[12px] font-bold text-brand-700 dark:text-brand-400 whitespace-nowrap">{inv.invoiceNo}</td>
+                    <td className="hidden md:table-cell px-3 py-2.5">{inv.period ?? '—'}</td>
                     <td className="px-3 py-2.5 tabular-nums">{formatBDT(inv.total)}</td>
                     <td className="px-3 py-2.5 tabular-nums text-rose-600 dark:text-rose-400 font-semibold">{formatBDT(inv.dueAmount)}</td>
-                    <td className="px-3 py-2.5"><Badge tone={statusTone(inv.status)}>{inv.status}</Badge></td>
+                    <td className="hidden sm:table-cell px-3 py-2.5"><Badge tone={statusTone(inv.status)}>{inv.status}</Badge></td>
                     <td className="px-3 py-2.5 text-right"><Button size="sm" className="h-8 gap-1.5" onClick={() => openPay(inv)}><Wallet size={14} /> Pay</Button></td>
                   </tr>
                 ) : (
                   <tr key={inv._id}>
-                    <td className="px-3 py-2.5 font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{inv.invoiceNo}</td>
-                    <td className="px-3 py-2.5">{inv.period ?? '—'}</td>
+                    <td className="px-3 py-2.5 font-mono text-[11px] sm:text-[12px] font-bold text-brand-700 dark:text-brand-400 whitespace-nowrap">{inv.invoiceNo}</td>
+                    <td className="hidden md:table-cell px-3 py-2.5">{inv.period ?? '—'}</td>
                     <td className="px-3 py-2.5 tabular-nums">{formatBDT(inv.total)}</td>
                     <td className="px-3 py-2.5 tabular-nums text-rose-600 dark:text-rose-400 font-semibold">{formatBDT(inv.dueAmount)}</td>
-                    <td className="px-3 py-2.5"><Badge tone={statusTone(inv.status)}>{inv.status}</Badge></td>
+                    <td className="hidden sm:table-cell px-3 py-2.5"><Badge tone={statusTone(inv.status)}>{inv.status}</Badge></td>
                     <td className="px-3 py-2.5 text-right text-[11px] text-slate-400">—</td>
                   </tr>
                 ))}

@@ -88,8 +88,8 @@ export function PaymentsPage() {
   };
 
   const columns: ColumnDef<any>[] = [
-    { key: 'paymentNo', header: 'Payment no', render: (r) => <span className="font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{r.paymentNo ?? r._id.slice(-6)}</span> },
-    { key: 'invoice', header: 'Invoice', render: (r) => <span className="font-mono text-[12px]">{r.invoice?.invoiceNo ?? '—'}</span>, className: 'hidden md:table-cell' },
+    { key: 'paymentNo', header: 'Payment no', render: (r) => <span className="font-mono text-[11px] sm:text-[12px] font-bold text-brand-700 dark:text-brand-400 whitespace-nowrap">{r.paymentNo ?? r._id.slice(-6)}</span> },
+    { key: 'invoice', header: 'Invoice', render: (r) => <span className="font-mono text-[12px] whitespace-nowrap">{r.invoice?.invoiceNo ?? '—'}</span>, className: 'hidden md:table-cell' },
     { key: 'student', header: 'Students', render: (r) => r.invoice?.student?.name ?? r.student?.name ?? '—' },
     { key: 'amount', header: 'Amount', render: (r) => <span className="tabular-nums font-semibold">{formatBDT(r.amount)}</span> },
     { key: 'method', header: 'Method', render: (r) => <Badge tone="blue">{r.method}</Badge>, className: 'hidden sm:table-cell' },

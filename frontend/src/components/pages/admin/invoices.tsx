@@ -72,13 +72,13 @@ export function InvoicesPage() {
   };
 
   const columns: ColumnDef<any>[] = [
-    { key: 'invoiceNo', header: 'Invoice', render: (r) => <span className="font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{r.invoiceNo}</span> },
+    { key: 'invoiceNo', header: 'Invoice', render: (r) => <span className="font-mono text-[11px] sm:text-[12px] font-bold text-brand-700 dark:text-brand-400 whitespace-nowrap">{r.invoiceNo}</span> },
     { key: 'student', header: 'Students', render: (r) => (<div><p className="font-semibold text-slate-800 dark:text-slate-100">{r.student?.name ?? '—'}</p><p className="text-[11px] text-slate-400">{r.student?.studentId}</p></div>) },
     { key: 'period', header: 'Month', render: (r) => r.period ?? '—', className: 'hidden md:table-cell' },
     { key: 'total', header: 'Total', render: (r) => <span className="tabular-nums font-semibold">{formatBDT(r.total)}</span> },
     { key: 'dueAmount', header: 'Dues', render: (r) => <span className="tabular-nums text-rose-600 dark:text-rose-400 font-semibold">{formatBDT(r.dueAmount)}</span> },
     { key: 'dueDate', header: 'End date', render: (r) => <span className="text-[12px]">{formatDate(r.dueDate)}</span>, className: 'hidden lg:table-cell' },
-    { key: 'status', header: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
+    { key: 'status', header: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge>, className: 'hidden sm:table-cell' },
   ];
 
   return (

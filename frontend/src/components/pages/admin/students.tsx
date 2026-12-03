@@ -19,7 +19,7 @@ export function StudentsPage() {
     { name: 'notes', label: 'Notes', type: 'textarea', colSpan: 2 },
   ];
   const columns: ColumnDef<any>[] = [
-    { key: 'studentId', header: 'ID', render: (r) => <span className="font-mono text-[12px] font-bold text-brand-700 dark:text-brand-400">{r.studentId}</span> },
+    { key: 'studentId', header: 'ID', render: (r) => <span className="font-mono text-[11px] sm:text-[12px] font-bold text-brand-700 dark:text-brand-400 whitespace-nowrap">{r.studentId}</span> },
     { key: 'name', header: 'Name', render: (r) => (
       <div className="flex items-center gap-2.5">
         {r.photo ? <img src={r.photo} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-50 dark:bg-teal-900/40 text-[13px] font-bold text-teal-700 dark:text-teal-300">{(r.name || '?').charAt(0)}</span>}
@@ -28,7 +28,7 @@ export function StudentsPage() {
     ) },
     { key: 'phone', header: 'Phone', className: 'hidden md:table-cell' },
     { key: 'branch', header: 'Branch', render: (r) => r.branch?.name ?? '—', className: 'hidden lg:table-cell' },
-    { key: 'status', header: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
+    { key: 'status', header: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge>, className: 'hidden sm:table-cell' },
   ];
   return (
     <CrudPage

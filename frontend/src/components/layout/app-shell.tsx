@@ -97,6 +97,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </div>
 
+      {/* Branch selector (mobile only — the header one hides below sm) */}
+      {!branchSelectorHidden && (
+        <div className="sm:hidden border-b border-white/5 px-3 py-2">
+          <label htmlFor="drawer-branch" className="mb-1 block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{t('filterByBranch')}</label>
+          <select
+            id="drawer-branch"
+            value={branch}
+            onChange={(e) => setBranch(e.target.value)}
+            className="h-9 w-full rounded-lg border border-white/10 bg-white/5 px-2 text-[12px] font-semibold text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            aria-label="Select branch"
+          >
+            {(user.roleSlug === 'owner' || user.roleSlug === 'admin') && <option value="">{t('allBranches')}</option>}
+            {branches.map((b) => <option key={b._id} value={b._id}>{b.name} ({b.code})</option>)}
+          </select>
+        </div>
+      )}
+
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
         {visibleNav.map((section) => (
