@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { BedDouble, BadgeDollarSign, UtensilsCrossed, CalendarClock, CheckCircle2, Megaphone, Phone, ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card, Badge } from '@/components/ui/core';
-import { formatBDT, cn } from '@/lib/utils';
+const bdt = (n: number) => `৳${Math.round(Number(n || 0)).toLocaleString('en-IN')}`;
 
 export interface CostGuideData {
   monthly: Array<{ name: string; category: string; amount: number; description: string; branchName: string | null; dueDay: number | null; graceDays: number | null }>;
@@ -53,20 +53,20 @@ export function CostGuidePanel() {
     <div className="space-y-3 text-[13px]">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <p className="text-slate-500">Monthly expense at a glance:</p>
-        {data.monthlyFrom != null && <p className="text-xl font-black text-brand-700 dark:text-brand-400">from {formatBDT(data.monthlyFrom)}<span className="text-[11px] font-bold text-slate-400">/month</span></p>}
+        {data.monthlyFrom != null && <p className="text-xl font-black text-brand-700 dark:text-brand-400">from {bdt(data.monthlyFrom)}<span className="text-[11px] font-bold text-slate-400">/month</span></p>}
       </div>
       <ul className="divide-y divide-slate-100 dark:divide-slate-700/50 rounded-xl border border-slate-100 dark:border-slate-700/60">
         {data.monthly.map((f, i) => (
           <li key={i} className="flex items-center justify-between gap-3 px-3 py-2">
             <span className="flex items-center gap-2"><BadgeDollarSign size={13} className="text-brand-500" /><span className="font-semibold text-slate-700 dark:text-slate-200">{f.name}</span>{branchTag(f.branchName)}</span>
-            <span className="tabular-nums font-bold text-slate-800 dark:text-slate-100">{formatBDT(f.amount)}<span className="text-[10px] font-semibold text-slate-400">/mo</span></span>
+            <span className="tabular-nums font-bold text-slate-800 dark:text-slate-100">{bdt(f.amount)}<span className="text-[10px] font-semibold text-slate-400">/mo</span></span>
           </li>
         ))}
         {data.monthly.length === 0 && <li className="px-3 py-3 text-slate-400">Monthly fee not configured yet — contact the office.</li>}
         {data.roomRent && (
           <li className="flex items-center justify-between gap-3 px-3 py-2">
             <span className="flex items-center gap-2"><BedDouble size={13} className="text-brand-500" /><span className="font-semibold text-slate-700 dark:text-slate-200">Bed / room rent range</span></span>
-            <span className="tabular-nums font-bold text-slate-800 dark:text-slate-100">{formatBDT(data.roomRent.min)} – {formatBDT(data.roomRent.max)}</span>
+            <span className="tabular-nums font-bold text-slate-800 dark:text-slate-100">{bdt(data.roomRent.min)} – {bdt(data.roomRent.max)}</span>
           </li>
         )}
       </ul>
@@ -76,7 +76,7 @@ export function CostGuidePanel() {
           {data.mealPlans.length > 0 ? (
             <ul className="mt-1.5 space-y-1">
               {data.mealPlans.map((m, i) => (
-                <li key={i} className="flex items-center justify-between gap-2"><span>{m.name} ({m.mealsPerDay} বেলা/day)</span><span className="tabular-nums font-bold">{formatBDT(m.pricePerDay)}/day ≈ {formatBDT(m.estimatedMonthly)}/mo</span></li>
+                <li key={i} className="flex items-center justify-between gap-2"><span>{m.name} ({m.mealsPerDay} বেলা/day)</span><span className="tabular-nums font-bold">{bdt(m.pricePerDay)}/day ≈ {bdt(m.estimatedMonthly)}/mo</span></li>
               ))}
             </ul>
           ) : (
@@ -89,7 +89,7 @@ export function CostGuidePanel() {
           {data.oneTime.length > 0 && (
             <ul className="mt-1.5 space-y-1 border-t border-slate-200 dark:border-slate-700 pt-1.5">
               {data.oneTime.map((f, i) => (
-                <li key={i} className="flex items-center justify-between gap-2"><span>{categoryLabel[f.category] ?? f.name}{f.branchName ? ` (${f.branchName})` : ''} — one time</span><span className="tabular-nums font-bold">{formatBDT(f.amount)}</span></li>
+                <li key={i} className="flex items-center justify-between gap-2"><span>{categoryLabel[f.category] ?? f.name}{f.branchName ? ` (${f.branchName})` : ''} — one time</span><span className="tabular-nums font-bold">{bdt(f.amount)}</span></li>
               ))}
             </ul>
           )}
@@ -107,7 +107,7 @@ export function CostGuideAdStrip() {
   return (
     <div className="border-b border-amber-200 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-1.5 px-4 py-2.5 text-center sm:px-6">
-        <p className="flex items-center gap-2 text-[13px] font-extrabold text-amber-950"><Megaphone size={15} className="shrink-0" /> মাসিক খরচ মাত্র {formatBDT(data.monthlyFrom)} থেকে — বিছানা + মিল + থাকা সবই পরিষ্কার হিসাব!</p>
+        <p className="flex items-center gap-2 text-[13px] font-extrabold text-amber-950"><Megaphone size={15} className="shrink-0" /> মাসিক খরচ মাত্র {bdt(data.monthlyFrom)} থেকে — বিছানা + মিল + থাকা সবই পরিষ্কার হিসাব!</p>
         <Link href="#cost-guide" className="flex items-center gap-1 text-[12px] font-black uppercase tracking-wide text-amber-900 underline decoration-amber-700/40 underline-offset-2 hover:text-amber-950">খরচের হিসাব দেখুন <ArrowRight size={13} /></Link>
       </div>
     </div>
@@ -140,15 +140,15 @@ export function CostGuideSection() {
             <span className="absolute right-0 top-0 rounded-bl-2xl bg-brand-600 px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-white">Most popular</span>
             <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">মাসিক প্যাকেজ</p>
             {data.monthlyFrom != null ? (
-              <p className="mt-3 flex items-end gap-2"><span className="text-6xl font-black tabular-nums tracking-tight text-brand-700">{formatBDT(data.monthlyFrom)}</span><span className="pb-2 text-sm font-bold text-slate-400">/ মাস থেকে</span></p>
+              <p className="mt-3 flex items-end gap-2"><span className="text-5xl font-black tabular-nums tracking-tight text-brand-700 sm:text-6xl">{bdt(data.monthlyFrom)}</span><span className="pb-2 text-sm font-bold text-slate-400">/ মাস থেকে</span></p>
             ) : (
               <p className="mt-4 text-xl font-black text-slate-700">রেট জানতে অফিসে যোগাযোগ করুন</p>
             )}
             <ul className="mt-5 space-y-2.5 text-[13px]">
               {data.monthly.map((f, i) => (
-                <li key={i} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-emerald-500" />{f.name}{f.branchName ? <span className="text-[10px] font-semibold text-slate-400">({f.branchName})</span> : null}</span><span className="tabular-nums font-extrabold text-slate-800">{formatBDT(f.amount)}</span></li>
+                <li key={i} className="flex items-center justify-between gap-3"><span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-emerald-500" />{f.name}{f.branchName ? <span className="text-[10px] font-semibold text-slate-400">({f.branchName})</span> : null}</span><span className="tabular-nums font-extrabold text-slate-800">{bdt(f.amount)}</span></li>
               ))}
-              {data.roomRent && <li className="flex items-center gap-2 text-slate-600"><CheckCircle2 size={15} className="text-emerald-500" />Room rent range {formatBDT(data.roomRent.min)}–{formatBDT(data.roomRent.max)} রুম ক্যাটাগরি অনুযায়ী</li>}
+              {data.roomRent && <li className="flex items-center gap-2 text-slate-600"><CheckCircle2 size={15} className="text-emerald-500" />Room rent range {bdt(data.roomRent.min)}–{bdt(data.roomRent.max)} রুম ক্যাটাগরি অনুযায়ী</li>}
             </ul>
             <div className="mt-6 rounded-2xl bg-brand-50 p-4 text-[12px] leading-relaxed text-brand-900"><strong>মাস শেষে হিসাব মিলবে!</strong> Invoice issued on day {data.dueDay}, grace {data.graceDays} days. Pay via bKash/Nagad/bank or the demo checkout.</div>
           </div>
@@ -162,7 +162,7 @@ export function CostGuideSection() {
                 {data.mealPlans.length > 0 ? (
                   <ul className="mt-1.5 space-y-1.5 text-[13px]">
                     {data.mealPlans.map((m, i) => (
-                      <li key={i} className="rounded-lg bg-slate-50 px-3 py-2"><span className="font-bold text-slate-800">{m.name}</span><br /><span className="tabular-nums text-slate-500">{formatBDT(m.pricePerDay)}/দিন · ≈{formatBDT(m.estimatedMonthly)}/মাস</span></li>
+                      <li key={i} className="rounded-lg bg-slate-50 px-3 py-2"><span className="font-bold text-slate-800">{m.name}</span><br /><span className="tabular-nums text-slate-500">{bdt(m.pricePerDay)}/দিন · ≈{bdt(m.estimatedMonthly)}/মাস</span></li>
                     ))}
                   </ul>
                 ) : (
@@ -173,8 +173,8 @@ export function CostGuideSection() {
                 <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400"><BedDouble size={12} /> এককালীন খরচ (ভর্তি হলে)</p>
                 {(admissionItem || depositItem) ? (
                   <ul className="mt-1.5 space-y-1.5 text-[13px]">
-                    {admissionItem && <li className="rounded-lg bg-slate-50 px-3 py-2">ভর্তি ফি (admission)<br /><span className="tabular-nums font-extrabold text-slate-800">{formatBDT(admissionItem.amount)}</span></li>}
-                    {depositItem && <li className="rounded-lg bg-slate-50 px-3 py-2">সিকিউরিটি ডিপোজিট (ফেরতযোগ্য)<br /><span className="tabular-nums font-extrabold text-slate-800">{formatBDT(depositItem.amount)}</span></li>}
+                    {admissionItem && <li className="rounded-lg bg-slate-50 px-3 py-2">ভর্তি ফি (admission)<br /><span className="tabular-nums font-extrabold text-slate-800">{bdt(admissionItem.amount)}</span></li>}
+                    {depositItem && <li className="rounded-lg bg-slate-50 px-3 py-2">সিকিউরিটি ডিপোজিট (ফেরতযোগ্য)<br /><span className="tabular-nums font-extrabold text-slate-800">{bdt(depositItem.amount)}</span></li>}
                   </ul>
                 ) : (
                   <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">Admission ফি ও সিকিউরিটি ডিপোজিট ব্রাঞ্চ অনুযায়ী ভিন্ন — ভর্তির আগে অফিসে জেনে নিন। (বর্তমানে সার্বজনীন রেট প্রকাশিত নেই)</p>
@@ -186,10 +186,10 @@ export function CostGuideSection() {
               <table className="mt-2 w-full text-[13px]">
                 <tbody className="divide-y divide-slate-100">
                   {data.monthly.map((f, i) => (
-                    <tr key={i}><td className="py-1.5 text-slate-600">{categoryLabel[f.category] ?? f.name}{f.branchName ? ` (${f.branchName})` : ''}</td><td className="py-1.5 text-right tabular-nums font-bold">{formatBDT(f.amount)}</td></tr>
+                    <tr key={i}><td className="py-1.5 text-slate-600">{categoryLabel[f.category] ?? f.name}{f.branchName ? ` (${f.branchName})` : ''}</td><td className="py-1.5 text-right tabular-nums font-bold">{bdt(f.amount)}</td></tr>
                   ))}
                 </tbody>
-                <tfoot><tr className="border-t-2 border-slate-200"><td className="pt-2 font-extrabold text-slate-800">মোট (reference)</td><td className="pt-2 text-right tabular-nums font-black text-brand-700">{formatBDT(data.monthly.reduce((s, f) => s + f.amount, 0))}</td></tr></tfoot>
+                <tfoot><tr className="border-t-2 border-slate-200"><td className="pt-2 font-extrabold text-slate-800">মোট (reference)</td><td className="pt-2 text-right tabular-nums font-black text-brand-700">{bdt(data.monthly.reduce((s, f) => s + f.amount, 0))}</td></tr></tfoot>
               </table>
               <p className="mt-1.5 text-[10px] text-slate-400">Actual invoice may differ per student (seat type, meal count, late fee). Due day {data.dueDay}.</p>
             </div>
