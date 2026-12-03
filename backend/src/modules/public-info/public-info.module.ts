@@ -1,0 +1,93 @@
+import { Module, Controller, Get } from '@nestjs/common';
+import { MongooseModule, InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { Branch, BranchSchema } from '../branches/branches.module';
+import { FeeStructure, FeeStructureSchema } from '../fees/fees.module';
+import { MealPlan, MealPlanSchema } from '../meals/meals.module';
+import { Room, RoomSchema } from '../infrastructure/schemas';
+import { Public } from '../../common/decorators';
+
+const num = (v: any) => (v === null || v === undefined ? 0 : Number(v.toString()));
+
+/**
+ * Public, unauthenticated cost transparency information for the marketing site.
+ * Aggregates fee structures, meal plans and room rents — no personal data.
+ */
+@Controller('public')
+export class PublicInfoController {
+  constructor(
+    @InjectModel(Branch.name) private readonly branches: Model<Branch>,
+    @InjectModel(FeeStructure.name) private readonly fees: Model<FeeStructure>,
+    @InjectModel(MealPlan.name) private readonly mealPlans: Model<MealPlan>,
+    @InjectModel(Room.name) private readonly rooms: Model<Room>,
+  ) {}
+
+  @Public()
+  @Get('cost-guide')
+  async costGuide() {
+    const [branchDocs, monthlyFees, oneTimeFees, activeMealPlans, rentAgg] = await Promise.all([
+      this.branches.find({ status: 'active' }).select('name code type city district').sort({ name: 1 }).lean(),
+      this.fees.find({ status: 'active', frequency: 'monthly' }).populate('branch', 'name code').sort({ amount: 1 }).lean(),
+      this.fees.find({ status: 'active', frequency: 'one_time' }).populate('branch', 'name code').sort({ amount: 1 }).lean(),
+      this.mealPlans.find({ status: 'active' }).populate('branch', 'name code').sort({ price: 1 }).lean(),
+      this.rooms.aggregate([
+        { $match: { status: { $ne: 'inactive' }, monthlyRent: { $gt: 0 } } },
+        { $group: { _id: null, min: { $min: '$monthlyRent' }, max: { $max: '$monthlyRent' } } },
+      ]),
+    ]);
+
+    const branchRef = (ref: any) => (ref && typeof ref === 'object' ? ref.name ?? null : null);
+    const feeItem = (f: any) => ({
+      name: f.name,
+      category: f.category,
+      amount: num(f.amount),
+      description: f.description ?? '',
+      branchName: branchRef(f.branch),
+      dueDay: f.dueDay ?? null,
+      graceDays: f.graceDays ?? null,
+      recurring: !!f.recurring,
+    });
+
+    const roomRent = rentAgg?.[0] ? { min: Math.round(rentAgg[0].min), max: Math.round(rentAgg[0].max) } : null;
+    const monthly = monthlyFees.map(feeItem);
+    const oneTime = oneTimeFees.map(feeItem);
+    const mealPlans = activeMealPlans.map((m: any) => ({
+      name: m.name,
+      mealsPerDay: Array.isArray(m.meals) ? m.meals.length : 0,
+      meals: m.meals ?? [],
+      pricePerDay: num(m.price),
+      estimatedMonthly: Math.round(num(m.price) * 30),
+      branchName: branchRef(m.branch),
+    }));
+
+    const rentFees = monthly.filter((f) => f.category === 'monthly_rent');
+    const monthlyFrom = rentFees.length ? Math.min(...rentFees.map((f) => f.amount))
+      : monthly.length ? Math.min(...monthly.map((f) => f.amount))
+      : roomRent?.min ?? null;
+
+    return {
+      currency: 'BDT',
+      generatedAt: new Date().toISOString(),
+      branches: branchDocs,
+      monthly,
+      oneTime,
+      mealPlans,
+      roomRent,
+      dueDay: monthly.find((f) => f.dueDay)?.dueDay ?? 10,
+      graceDays: monthly.find((f) => f.graceDays != null)?.graceDays ?? 5,
+      monthlyFrom,
+      includesNote: monthly.length ? 'Monthly fee shown includes meals & rent where noted' : '',
+    };
+  }
+}
+
+@Module({
+  imports: [MongooseModule.forFeature([
+    { name: Branch.name, schema: BranchSchema },
+    { name: FeeStructure.name, schema: FeeStructureSchema },
+    { name: MealPlan.name, schema: MealPlanSchema },
+    { name: Room.name, schema: RoomSchema },
+  ])],
+  controllers: [PublicInfoController],
+})
+export class PublicInfoModule {}

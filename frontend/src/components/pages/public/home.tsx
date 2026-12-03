@@ -7,6 +7,7 @@ import {
   Megaphone, Wrench, BarChart3, ShieldCheck, FileText, UsersRound, CheckCircle2, MapPin,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { CostGuideAdStrip, CostGuideSection } from '@/components/cost-guide';
 
 const FEATURES = [
   { icon: Building2, title: 'Multi-branch', desc: 'Multiple hostel branches — separate buildings, rooms, beds, staff and accounts; with central oversight.' },
@@ -56,6 +57,9 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Cost ad strip */}
+      <CostGuideAdStrip />
+
       {/* Branches */}
       {branches.length > 0 && (
         <section className="border-b border-slate-200/70 bg-white py-12">
@@ -93,6 +97,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Monthly cost transparency */}
+      <CostGuideSection />
 
       {/* CTA */}
       <section className="bg-gradient-to-br from-brand-800 via-brand-700 to-teal-800 py-14 text-white">

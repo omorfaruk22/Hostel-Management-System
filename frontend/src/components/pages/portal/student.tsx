@@ -9,6 +9,7 @@ import { Card, Badge, Button, Field, Input, Select, Textarea, LoadingBlock, stat
 import { formatBDT, formatDate, cn } from '@/lib/utils';
 import { usePortalResource, Panel, InvoiceTable, PaymentList, NoticeList } from './shared';
 import { Modal } from '@/components/ui/modal';
+import { CostGuidePanel } from '@/components/cost-guide';
 
 export function StudentOverviewPage() {
   const { data, loading } = usePortalResource<any>('/portal/student/overview');
@@ -34,6 +35,8 @@ export function StudentOverviewPage() {
         <Card className="p-4"><p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><CalendarClock size={13} /> Pending leave</p><p className="mt-1.5 text-2xl font-black tabular-nums">{pendingLeaves ?? 0}</p><p className="text-[11px] text-slate-400">Awaiting approval</p></Card>
         <Card className="p-4"><p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1.5"><Megaphone size={13} /> Open complaints</p><p className="mt-1.5 text-2xl font-black tabular-nums">{openComplaints ?? 0}</p><p className="text-[11px] text-slate-400">Pending resolution</p></Card>
       </div>
+
+      <Panel title="মাসিক খরচ গাইড — Bed + মিল + অন্যান্য (অফিসিয়াল রেট)"><CostGuidePanel /></Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Recent invoices" action={<a href="/portal/student/invoices" className="text-[11px] font-bold text-brand-600 hover:underline">View all →</a>}><InvoiceTable rows={data.recentInvoices} /></Panel>

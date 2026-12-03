@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/toast';
 import { Card, Badge, Button, Field, Input, Select, Textarea, LoadingBlock } from '@/components/ui/core';
 import { formatBDT, formatDate, cn } from '@/lib/utils';
 import { usePortalResource, Panel, InvoiceTable, PaymentList, NoticeList } from './shared';
+import { CostGuidePanel } from '@/components/cost-guide';
 
 export function GuardianOverviewPage() {
   const { data, loading } = usePortalResource<any>('/portal/guardian/overview');
@@ -52,6 +53,7 @@ export function GuardianOverviewPage() {
           {(data.children ?? []).length === 0 && <p className="col-span-full py-6 text-center text-sm text-slate-400">No student linked — ask the hostel office to link one.</p>}
         </div>
       </Panel>
+      <Panel title="মাসিক খরচ গাইড — Bed + মিল + অন্যান্য (অফিসিয়াল রেট)"><CostGuidePanel /></Panel>
       <p className="text-center text-[11px] text-slate-400">Use the invoices and payments sections for details.</p>
     </div>
   );

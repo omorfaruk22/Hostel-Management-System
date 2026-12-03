@@ -45,6 +45,7 @@ import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
 import { SchedulerModule } from './modules/scheduler/scheduler.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { PortalModule } from './modules/portal/portal.module';
+import { PublicInfoModule } from './modules/public-info/public-info.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 
 @Module({
@@ -106,6 +107,7 @@ import { UploadsModule } from './modules/uploads/uploads.module';
     SchedulerModule,
     DashboardModule,
     PortalModule,
+    PublicInfoModule,
     UploadsModule,
   ],
   controllers: [AppController],
