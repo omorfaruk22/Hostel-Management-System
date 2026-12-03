@@ -7,7 +7,7 @@ import { Student, StudentSchema } from '../students/students.module';
 import { Guardian, GuardianSchema } from '../guardians/guardians.module';
 import { Staff, StaffSchema } from '../staff/staff.module';
 import { Invoice, InvoiceSchema } from '../invoices/invoices.module';
-import { Payment, PaymentSchema } from '../payments/payments.module';
+import { Payment, PaymentSchema, WebhookEvent, WebhookEventSchema } from '../payments/payments.module';
 import { Attendance, AttendanceSchema } from '../attendance/attendance.module';
 import { LeaveRequest, LeaveSchema } from '../leave/leave.module';
 import { Outpass, OutpassSchema } from '../outpass/outpass.module';
@@ -28,6 +28,7 @@ export class PortalService {
     @InjectModel(Staff.name) private readonly staffModel: Model<Staff>,
     @InjectModel(Invoice.name) private readonly invoices: Model<Invoice>,
     @InjectModel(Payment.name) private readonly payments: Model<Payment>,
+    @InjectModel(WebhookEvent.name) private readonly webhookEvents: Model<WebhookEvent>,
     @InjectModel(Attendance.name) private readonly attendance: Model<Attendance>,
     @InjectModel(LeaveRequest.name) private readonly leaves: Model<LeaveRequest>,
     @InjectModel(Outpass.name) private readonly outpasses: Model<Outpass>,
@@ -180,6 +181,60 @@ export class PortalService {
     return { payment: created.toJSON(), idempotentReplay: false };
   }
 
+  /**
+   * Built-in DEMO gateway: student starts a demo checkout for their OWN
+   * unpaid/partial invoice (full outstanding amount). Creates a 'demo'
+   * webhookEvents session (status='initiated') carrying the invoice link.
+   * The demo checkout page confirms it through the SAME webhook core used
+   * for real IPNs (verified payment + income ledger) — invoice/amount are
+   * always read back from the stored session, never from the client.
+   */
+  async studentDemoPayInitiate(user: any, dto: { invoiceId?: string; idempotencyKey?: string }) {
+    const student: any = await this.studentFor(user);
+    const invoiceId = String(dto?.invoiceId ?? '').trim();
+    if (!Types.ObjectId.isValid(invoiceId)) throw new BadRequestException('সঠিক invoice বেছে নিন');
+    const invoice = await this.invoices.findById(invoiceId);
+    if (!invoice) throw new NotFoundException('Invoice পাওয়া যায়নি');
+    if (String(invoice.student) !== String(student._id)) throw new ForbiddenException('এই invoice আপনার নয়');
+    if (invoice.status === 'void') throw new BadRequestException('Void invoice পরিশোধ করা যাবে না');
+    if (invoice.status === 'paid') throw new BadRequestException('এই invoice ইতিমধ্যে পরিশোধিত');
+    const duePaisa = toPaisa(invoice.dueAmount as any);
+    if (duePaisa <= 0) throw new BadRequestException('এই invoice-এ বাকি কিছু নেই');
+
+    // Reuse an open session for this invoice + initiator if one exists (avoid duplicate tabs).
+    const existing = await this.webhookEvents.findOne({
+      provider: 'demo', status: 'initiated',
+      'payload.initiatedBy': String(user?.id ?? ''),
+      'payload.invoiceId': String(invoice._id),
+    }).sort({ createdAt: -1 });
+    if (existing) {
+      const amt = Number((existing.payload as any)?.amount ?? 0);
+      return { session: { tranId: existing.eventId, amount: amt }, redirectTo: `/demo-gateway/checkout?t=${existing.eventId}`, idempotentReplay: true };
+    }
+
+    const tranId = `DEMO${Date.now()}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
+    const amount = fromPaisa(duePaisa);
+    await this.webhookEvents.create([{
+      eventId: tranId,
+      provider: 'demo',
+      status: 'initiated',
+      payload: {
+        value_a: invoice.invoiceNo,
+        invoice_no: invoice.invoiceNo,
+        invoiceId: String(invoice._id),
+        amount,
+        currency: 'BDT',
+        status: 'VALID',
+        studentName: student.name ?? null,
+        initiatedBy: String(user?.id ?? ''),
+        idempotencyKey: dto?.idempotencyKey ? String(dto.idempotencyKey).slice(0, 128) : null,
+      },
+      note: 'Demo gateway session (student portal)',
+    }]);
+    await this.audit.log({ actorId: user?.id, actorLabel: user?.email ?? 'student-portal', action: 'DEMO_PAYMENT_INITIATED', module: 'payments', targetId: String(invoice._id), branch: String(invoice.branch), after: { tranId, amount, invoiceNo: invoice.invoiceNo } });
+    return { session: { tranId, amount }, redirectTo: `/demo-gateway/checkout?t=${tranId}`, idempotentReplay: false };
+  }
+
   studentAttendance(user: any) {
     return this.studentFor(user).then((s: any) =>
       this.attendance.find({ personType: 'student', person: s._id }).sort({ date: -1 }).limit(60).lean(),
@@ -274,6 +329,7 @@ export class PortalController {
   @Get('student/attendance') studentAttendance(@CurrentUser() user: any) { return this.service.studentAttendance(user); }
   @Get('student/allocations') studentAllocations(@CurrentUser() user: any) { return this.service.studentMyAllocations(user); }
   @Post('student/pay') studentPay(@CurrentUser() user: any, @Body() body: any) { return this.service.studentPay(user, body ?? {}); }
+  @Post('student/demo-pay/initiate') studentDemoPayInitiate(@CurrentUser() user: any, @Body() body: any) { return this.service.studentDemoPayInitiate(user, body ?? {}); }
 
   /* Guardian */
   @Get('guardian/overview') guardianOverview(@CurrentUser() user: any) { return this.service.guardianOverview(user); }
@@ -293,6 +349,7 @@ export class PortalController {
     { name: Staff.name, schema: StaffSchema },
     { name: Invoice.name, schema: InvoiceSchema },
     { name: Payment.name, schema: PaymentSchema },
+    { name: WebhookEvent.name, schema: WebhookEventSchema },
     { name: Attendance.name, schema: AttendanceSchema },
     { name: LeaveRequest.name, schema: LeaveSchema },
     { name: Outpass.name, schema: OutpassSchema },

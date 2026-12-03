@@ -50,6 +50,7 @@ export function StudentInvoicesPage() {
   const [payTarget, setPayTarget] = useState<any | null>(null);
   const [idemKey, setIdemKey] = useState('');
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [form, setForm] = useState({ amount: '', method: 'bkash', transactionId: '' });
   const rows: any[] = Array.isArray(data) ? data : data?.items ?? [];
   const payable = rows.filter((r: any) => ['unpaid', 'partial'].includes(r.status));
@@ -71,6 +72,15 @@ export function StudentInvoicesPage() {
       setPayTarget(null);
       reload();
     } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'Payment failed'); } finally { setBusy(false); }
+  };
+  const demoPay = async () => {
+    if (!payTarget) return;
+    setDemoBusy(true);
+    try {
+      const res = await api.post<any>('/portal/student/demo-pay/initiate', { invoiceId: payTarget._id });
+      if (res?.redirectTo) { window.location.assign(res.redirectTo); return; }
+      toast('error', 'Could not start the demo checkout');
+    } catch (err) { toast('error', err instanceof ApiRequestError ? err.message : 'Demo checkout failed'); } finally { setDemoBusy(false); }
   };
 
   if (loading) return <LoadingBlock />;
@@ -118,10 +128,10 @@ export function StudentInvoicesPage() {
       </Panel>
 
       <Modal open={!!payTarget} onClose={() => setPayTarget(null)} title={payTarget ? `Pay ${payTarget.invoiceNo}` : 'Pay invoice'}
-        footer={<><Button variant="outline" onClick={() => setPayTarget(null)}>Cancel</Button><Button loading={busy} onClick={() => submitPay()}>Submit payment</Button></>}>
+        footer={<><Button variant="outline" onClick={() => setPayTarget(null)}>Cancel</Button><Button variant="subtle" loading={demoBusy} onClick={demoPay} title="Opens the built-in demo payment gateway — test mode, auto-verifies via webhook">Demo gateway</Button><Button loading={busy} onClick={() => submitPay()}>Submit payment</Button></>}>
         {payTarget && (
           <div className="grid grid-cols-1 gap-4">
-            <p className="text-[13px] text-slate-500">Outstanding due: <strong>{formatBDT(payTarget.dueAmount)}</strong> — payment goes to the office for verification; it is not auto-confirmed.</p>
+            <p className="text-[13px] text-slate-500">Outstanding due: <strong>{formatBDT(payTarget.dueAmount)}</strong> — manual submissions go to the office for verification (not auto-confirmed). <strong>Demo gateway</strong> opens the built-in test checkout and auto-verifies instantly.</p>
             <Field label="Amount (৳)" required><Input type="number" min={1} step="any" max={Number(payTarget.dueAmount)} value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} /></Field>
             <Field label="Method" required>
               <Select value={form.method} onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}>

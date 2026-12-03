@@ -107,7 +107,7 @@ export class WebhookEvent {
   @Prop({ type: Object })
   payload: Record<string, unknown>;
 
-  @Prop({ required: true, default: 'received', enum: ['received', 'processed', 'ignored', 'failed'], index: true })
+  @Prop({ required: true, default: 'received', enum: ['received', 'initiated', 'processed', 'ignored', 'failed'], index: true })
   status: string;
 
   @Prop({ default: '' })
@@ -376,11 +376,26 @@ export class PaymentsService {
     const b = Buffer.from(String(signature));
     if (a.length !== b.length || !timingSafeEqual(a, b)) throw new UnauthorizedException('Invalid webhook signature');
 
-    const eventId = String(body?.tran_id || body?.event_id || createHmac('sha256', secret).update(JSON.stringify(body)).digest('hex').slice(0, 32));
-    const existing = await this.events.findOne({ eventId });
-    if (existing) return { received: true, idempotentReplay: true, eventId };
+    return this.processWebhookBody({ ...body, provider: 'sslcommerz' }, userAgent);
+  }
 
-    const event = await this.events.create({ eventId, provider: 'sslcommerz', payload: body, status: 'received' });
+  /**
+   * Shared webhook core: idempotent event lookup/create by tran_id, invoice
+   * resolution, VALID-status check, verified payment + ledger income through
+   * the same idempotent transaction as the real IPN flow. Used by the
+   * SSLCommerz IPN endpoint (after HMAC auth) and by the built-in DEMO
+   * gateway (authorized by possession of the unguessable demo tran_id; the
+   * invoice/amount are ALWAYS taken from the stored demo session, never
+   * from the caller).
+   */
+  private async processWebhookBody(body: Record<string, any>, userAgent?: string) {
+    const eventId = String(body?.tran_id || body?.event_id || createHmac('sha256', 'event-salt').update(JSON.stringify(body ?? {})).digest('hex').slice(0, 32));
+    const existing = await this.events.findOne({ eventId });
+    const isDemoInitiated = !!existing && existing.provider === 'demo' && existing.status === 'initiated';
+    if (existing && !isDemoInitiated) return { received: true, idempotentReplay: true, eventId };
+
+    const event = existing ?? (await this.events.create({ eventId, provider: String(body?.provider ?? 'sslcommerz'), payload: body, status: 'received' }));
+    if (existing) (event as any).payload = body;
     try {
       const invoiceNo = body?.value_a || body?.invoice_no;
       const amount = Number(body?.amount || body?.store_amount || 0);
@@ -399,7 +414,7 @@ export class PaymentsService {
         return { received: true, eventId, processed: false };
       }
       // Post payment through the SAME idempotent path (unique idempotencyKey).
-      await this.recordWebhookPayment(invoice, amount, eventId, userAgent);
+      await this.recordWebhookPayment(invoice, amount, eventId, userAgent, String(body?.provider ?? 'sslcommerz') === 'demo' ? 'DEMO gateway payment (auto-verified via webhook)' : 'SSLCommerz IPN');
       event.status = 'processed';
       await event.save();
       return { received: true, eventId, processed: true };
@@ -411,7 +426,38 @@ export class PaymentsService {
     }
   }
 
-  private async recordWebhookPayment(invoice: any, amount: number, eventId: string, _ua?: string) {
+  /* ----- Built-in DEMO gateway (student portal test payments) ----- */
+  async demoSession(t: string) {
+    const ev = await this.events.findOne({ eventId: String(t ?? '').trim(), provider: 'demo' }).lean();
+    if (!ev) throw new NotFoundException('Demo session পাওয়া যায়নি');
+    const p: any = ev.payload ?? {};
+    return {
+      ok: true,
+      provider: 'demo',
+      status: ev.status,
+      invoiceNo: p.value_a ?? null,
+      amount: Number(p.amount ?? 0),
+      studentName: p.studentName ?? null,
+      currency: 'BDT',
+      payable: ev.status === 'initiated',
+    };
+  }
+
+  async demoConfirm(t: string, userAgent?: string) {
+    const token = String(t ?? '').trim();
+    if (!token) throw new BadRequestException('t required');
+    const ev = await this.events.findOne({ eventId: token, provider: 'demo' });
+    if (!ev) throw new NotFoundException('Demo session পাওয়া যায়নি');
+    if (ev.status !== 'initiated') {
+      return { received: true, idempotentReplay: true, eventId: ev.eventId, status: ev.status };
+    }
+    const p: any = ev.payload ?? {};
+    // Invoice/amount come ONLY from the stored session — never from the caller.
+    const body = { tran_id: ev.eventId, value_a: p.value_a, invoice_no: p.value_a, amount: p.amount, status: 'VALID', currency: 'BDT', provider: 'demo' };
+    return this.processWebhookBody(body, userAgent ?? 'demo-gateway');
+  }
+
+  private async recordWebhookPayment(invoice: any, amount: number, eventId: string, _ua?: string, notes = 'SSLCommerz IPN') {
     const amountPaisa = toPaisa(amount);
     const duePaisa = toPaisa(invoice.dueAmount as any);
     const payPaisa = Math.min(amountPaisa, duePaisa);
@@ -440,7 +486,7 @@ export class PaymentsService {
           paidAt: new Date(),
           status: 'verified',
           idempotencyKey: `webhook:${eventId}`,
-          notes: 'SSLCommerz IPN',
+          notes,
         }], { session });
         await this.postIncomeIfVerified(session, payment, null);
       });
@@ -482,6 +528,18 @@ export class PaymentsController {
   @Get('refunds/list') @Permissions('payments.read')
   listRefunds(@Query() query: Record<string, unknown>, @CurrentUser() user: any) {
     return this.service.listRefunds(query, user);
+  }
+
+  @Public()
+  @Get('demo/session')
+  demoSession(@Query('t') t: string) {
+    return this.service.demoSession(t);
+  }
+
+  @Public()
+  @Post('demo/confirm') @HttpCode(200)
+  demoConfirm(@Body() body: Record<string, any>, @Headers('user-agent') userAgent?: string) {
+    return this.service.demoConfirm(String(body?.t ?? ''), userAgent);
   }
 
   @Public()
